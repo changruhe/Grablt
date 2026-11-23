@@ -1,0 +1,41 @@
+name: GrabIt
+options:
+  bundleIdPrefix: com.changruhe
+  developmentLanguage: zh-Hans
+  createIntermediateGroups: true
+  deploymentTarget:
+    iOS: "26.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+    CODE_SIGN_STYLE: Automatic
+targets:
+  GrabIt:
+    type: application
+    platform: iOS
+    sources:
+      - path: GrabIt
+      - path: Assets.xcassets
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.changruhe.grabit
+        CODE_SIGN_IDENTITY: "Apple Development"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    info:
+      path: GrabIt/Info.plist
+      properties:
+        CFBundleDisplayName: 取片
+        CFBundleAllowMixedLocalizations: true
+        CFBundleLocalizations:
+          - zh-Hans
+        UILaunchScreen: {}
+        NSPhotoLibraryAddUsageDescription: "用于把提取的视频、图片、Live Photo 保存到你的相册"
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        ITSAppUsesNonExemptEncryption: false
