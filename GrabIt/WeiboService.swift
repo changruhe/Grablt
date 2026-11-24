@@ -4,8 +4,17 @@ enum WeiboService {
     static let mobileUA =
         "Mozilla/5.0 (iPhone; CPU iPhone OS 27_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1"
     static let referer = "https://m.weibo.cn/"
+    static let desktopUA =
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+
+    private static let fidRegex = try! NSRegularExpression(pattern: #"(?:fid=|/tv/show/)(\d+:\d+)"#)
 
     static func extract(url: String) async throws -> ExtractionResult {
+        // 微博短视频：video.weibo.com/show?fid=xxx 或 weibo.com/tv/show/xxx
+        if let fid = fidRegex.firstMatch(in: url, range: NSRange(url.startIndex..., in: url)),
+           let r = Range(fid.range(at: 1), in: url) {
+            return try await extractVideoShow(url: url, fid: String(url[r]))
+        }
         let bid = try await resolveBid(url: url)
         let cookies = try await visitorCookies()
         var request = URLRequest(url: URL(string: "https://m.weibo.cn/statuses/show?id=\(bid)")!, timeoutInterval: 20)
@@ -23,6 +32,80 @@ enum WeiboService {
             throw GrabError.badResponse("微博内容获取失败（可能需要登录或链接失效）")
         }
         return buildResult(status: statusObj, link: url)
+    }
+
+    /// 微博短视频：PC 组件接口 Component_Play_Playinfo（oid=fid），urls 含全部清晰度
+    static func extractVideoShow(url link: String, fid: String) async throws -> ExtractionResult {
+        let cookies = try await visitorCookies()
+        let page = ("/tv/show/\(fid)" as NSString)
+            .addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "/tv/show/\(fid)"
+        let jsonBody = #"{"Component_Play_Playinfo":{"oid":"\#(fid)"}}"#
+        var request = URLRequest(
+            url: URL(string: "https://weibo.com/tv/api/component?page=\(page)")!,
+            timeoutInterval: 20
+        )
+        request.httpMethod = "POST"
+        request.setValue(desktopUA, forHTTPHeaderField: "User-Agent")
+        request.setValue("https://weibo.com/tv/show/\(fid)", forHTTPHeaderField: "Referer")
+        request.setValue(cookies, forHTTPHeaderField: "Cookie")
+        request.setValue("XMLHttpRequest", forHTTPHeaderField: "X-Requested-With")
+        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        request.httpBody = ("data=" + (jsonBody as NSString).addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed)!)
+            .data(using: .utf8)
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+            throw GrabError.badResponse("微博视频接口返回异常")
+        }
+        guard let parsed = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw GrabError.badResponse("微博视频接口返回异常")
+        }
+        let obj = parsed
+        guard obj["code"] as? String == "100000",
+              let info = dig(obj, "data", "Component_Play_Playinfo") as? [String: Any] else {
+            let msg = (obj["msg"] as? String) ?? "未知错误"
+            throw GrabError.badResponse("微博视频获取失败（\(msg)）")
+        }
+        guard let urls = info["urls"] as? [String: String] else {
+            throw GrabError.badResponse("微博视频地址缺失")
+        }
+        let templateRegex = try! NSRegularExpression(pattern: #"(\d{3,4})x(\d{3,4})"#)
+        var ranked: [(rank: Int, url: String, w: Int, h: Int)] = []
+        for (_, rawURL) in urls {
+            var u = rawURL
+            if u.hasPrefix("//") { u = "https:" + u }
+            var w = 0, h = 0
+            if let m = templateRegex.firstMatch(in: u, range: NSRange(u.startIndex..., in: u)),
+               let rw = Range(m.range(at: 1), in: u), let rh = Range(m.range(at: 2), in: u),
+               let wv = Int(u[rw]), let hv = Int(u[rh]) {
+                w = wv
+                h = hv
+            }
+            ranked.append((max(w, h), u, w, h))
+        }
+        guard !ranked.isEmpty else { throw GrabError.badResponse("微博视频地址缺失") }
+        ranked.sort { $0.rank > $1.rank }
+        let best = ranked[0]
+        let author = info["author"] as? String ?? info["nickname"] as? String
+        var cover = info["cover_image"] as? String
+        if let c = cover, c.hasPrefix("//") { cover = "https:" + c }
+        let title = (info["title"] as? String) ?? (author.map { "\($0) 的微博视频" } ?? "微博视频")
+        return ExtractionResult(
+            platform: .weibo,
+            title: String(title.prefix(40)),
+            author: author,
+            coverURL: cover,
+            items: [
+                MediaItem(
+                    kind: .video,
+                    previewURL: cover,
+                    videoURLs: ranked.map(\.url),
+                    width: best.w > 0 ? best.w : nil,
+                    height: best.h > 0 ? best.h : nil,
+                    referer: referer
+                )
+            ],
+            link: link
+        )
     }
 
     static func digStatus(_ obj: [String: Any]) -> [String: Any]? {
