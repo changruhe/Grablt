@@ -29,6 +29,8 @@ targets:
       path: GrabIt/Info.plist
       properties:
         CFBundleDisplayName: 取片
+        CFBundleShortVersionString: 1.0.3
+        CFBundleVersion: 3
         CFBundleAllowMixedLocalizations: true
         CFBundleLocalizations:
           - zh-Hans
