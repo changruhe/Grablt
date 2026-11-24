@@ -4,6 +4,7 @@ enum Platform: String, Codable {
     case xiaohongshu = "小红书"
     case douyin = "抖音"
     case weibo = "微博"
+    case kuaishou = "快手"
     case unknown = "未知"
 
     var icon: String {
@@ -11,6 +12,7 @@ enum Platform: String, Codable {
         case .xiaohongshu: return "book.fill"
         case .douyin: return "music.note"
         case .weibo: return "bubble.left.and.bubble.right.fill"
+        case .kuaishou: return "play.rectangle.fill"
         case .unknown: return "questionmark"
         }
     }
@@ -20,6 +22,7 @@ enum Platform: String, Codable {
         case .xiaohongshu: return "FF2442"
         case .douyin: return "00F5EA"
         case .weibo: return "E6162D"
+        case .kuaishou: return "FF7900"
         case .unknown: return "8E8E93"
         }
     }

@@ -30,6 +30,8 @@ final class GrabViewModel: ObservableObject {
                     result = try await DouyinService.extract(url: url)
                 case .weibo:
                     result = try await WeiboService.extract(url: url)
+                case .kuaishou:
+                    result = try await KuaishouService.extract(url: url)
                 case .unknown:
                     throw GrabError.badResponse("暂不支持该平台")
                 }

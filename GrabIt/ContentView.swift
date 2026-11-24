@@ -69,7 +69,7 @@ struct ContentView: View {
             Text("取片")
                 .font(.system(size: 34, weight: .bold, design: .rounded))
                 .foregroundStyle(.primary)
-            Text("小红书 · 抖音 · 微博 一键保存")
+            Text("小红书 · 抖音 · 微博 · 快手 一键保存")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }
@@ -81,7 +81,7 @@ struct ContentView: View {
             VStack(spacing: 14) {
                 ZStack(alignment: .topLeading) {
                     if vm.text.isEmpty {
-                        Text("粘贴小红书 / 抖音 / 微博的分享文案或链接…")
+                        Text("粘贴小红书 / 抖音 / 微博 / 快手的分享文案或链接…")
                             .foregroundStyle(.tertiary)
                             .padding(.top, 8)
                             .padding(.leading, 5)
@@ -159,7 +159,7 @@ struct ContentView: View {
             Label("怎么用", systemImage: "lightbulb")
                 .font(.headline)
                 .foregroundStyle(.primary)
-            Text("1. 在小红书、抖音或微博里点「分享 → 复制链接」\n2. 回到这里粘贴并点「开始提取」\n3. 视频、图片、Live Photo 会自动存入相册")
+            Text("1. 在小红书、抖音、微博或快手里点「分享 → 复制链接」\n2. 回到这里粘贴并点「开始提取」\n3. 视频、图片、Live Photo 会自动存入相册")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .lineSpacing(4)
@@ -276,6 +276,7 @@ struct ResultCard: View {
         case .xiaohongshu: return Color(hex: "FF2442").opacity(0.18)
         case .douyin: return Color(hex: "00C2C7").opacity(0.22)
         case .weibo: return Color(hex: "E6162D").opacity(0.16)
+        case .kuaishou: return Color(hex: "FF7900").opacity(0.18)
         case .unknown: return Color(.tertiarySystemFill)
         }
     }

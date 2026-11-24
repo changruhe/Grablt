@@ -18,6 +18,7 @@
 		9448A08B67B3260EBC3D1BA7 /* PhotoSaver.swift in Sources */ = {isa = PBXBuildFile; fileRef = B98CF5929634084B33BEC65D /* PhotoSaver.swift */; };
 		B19A58FA92B38BE76E955887 /* XhsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDFE09D4DB352FB86E47F4E0 /* XhsService.swift */; };
 		BAB04664CD51B5C011F7D1DA /* LivePhotoAssembler.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5EAD74D5EE910D95F5BCF2B /* LivePhotoAssembler.swift */; };
+		DF44F9A8C23D08023F5BABAA /* KuaishouService.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA776C02C238B53A4B982339 /* KuaishouService.swift */; };
 		E36DE68CB1CCFAE6D6E8151B /* GrabViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CE582F37BB01AB180E24650 /* GrabViewModel.swift */; };
 		F5EFD1FB6F3E0CB8135DF46A /* WeiboService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42DD11CA21724AD02501EFD2 /* WeiboService.swift */; };
 /* End PBXBuildFile section */
@@ -34,8 +35,9 @@
 		9F6AE198533147F6F1DAB04D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B98CF5929634084B33BEC65D /* PhotoSaver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoSaver.swift; sourceTree = "<group>"; };
 		BDFE09D4DB352FB86E47F4E0 /* XhsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XhsService.swift; sourceTree = "<group>"; };
+		CA776C02C238B53A4B982339 /* KuaishouService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KuaishouService.swift; sourceTree = "<group>"; };
 		CCA7DEBBE3DF0FA7AD0AEA97 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
-		D2CCE4BD6DE6C2FF2E285014 /* GrabIt.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GrabIt.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D2CCE4BD6DE6C2FF2E285014 /* GrabIt.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = GrabIt.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E790BFA41CC2AF39D57D96AF /* DownloadManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadManager.swift; sourceTree = "<group>"; };
 		F5EAD74D5EE910D95F5BCF2B /* LivePhotoAssembler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LivePhotoAssembler.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -68,6 +70,7 @@
 				37C4C6B9E9903D59C21C5B30 /* GrabItApp.swift */,
 				1CE582F37BB01AB180E24650 /* GrabViewModel.swift */,
 				7BBFC78166DAD46FBD58E446 /* Info.plist */,
+				CA776C02C238B53A4B982339 /* KuaishouService.swift */,
 				37270FA1A30AB95BEE85A95D /* LinkParser.swift */,
 				F5EAD74D5EE910D95F5BCF2B /* LivePhotoAssembler.swift */,
 				31A07C0E336047FE48C396E1 /* Models.swift */,
@@ -154,6 +157,7 @@
 				66096896C5A356B1343EC9EA /* DownloadManager.swift in Sources */,
 				48DA78386C7E9D59AAD4757B /* GrabItApp.swift in Sources */,
 				E36DE68CB1CCFAE6D6E8151B /* GrabViewModel.swift in Sources */,
+				DF44F9A8C23D08023F5BABAA /* KuaishouService.swift in Sources */,
 				174E29846287298EC5B828D0 /* LinkParser.swift in Sources */,
 				BAB04664CD51B5C011F7D1DA /* LivePhotoAssembler.swift in Sources */,
 				600DF58455796E76985E54C9 /* Models.swift in Sources */,
@@ -172,7 +176,6 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "Apple Development";
-				DEVELOPMENT_TEAM = UWQ2S82R4D;
 				INFOPLIST_FILE = GrabIt/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -219,7 +222,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -232,7 +235,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.0.3;
+				MARKETING_VERSION = 1.0.4;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -250,7 +253,6 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "Apple Development";
-				DEVELOPMENT_TEAM = UWQ2S82R4D;
 				INFOPLIST_FILE = GrabIt/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -297,7 +299,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -316,7 +318,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.0.3;
+				MARKETING_VERSION = 1.0.4;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;

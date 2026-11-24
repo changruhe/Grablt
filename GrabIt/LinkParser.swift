@@ -12,6 +12,10 @@ enum LinkParser {
             (.weibo, #"https?://[^\s"'<>]*m\.weibo\.cn/[^\s"'<>]+"#),
             (.weibo, #"https?://[^\s"'<>]*weibo\.com/[^\s"'<>]+"#),
             (.weibo, #"https?://[^\s"'<>]*weibo\.cn/[^\s"'<>]+"#),
+            (.kuaishou, #"https?://[^\s"'<>]*v\.kuaishou\.com/[^\s"'<>]+"#),
+            (.kuaishou, #"https?://[^\s"'<>]*kuaishou\.com/[^\s"'<>]+"#),
+            (.kuaishou, #"https?://[^\s"'<>]*chenzhongtech\.com/[^\s"'<>]+"#),
+            (.kuaishou, #"https?://[^\s"'<>]*ksapisrv\.com/[^\s"'<>]+"#),
         ]
         return defs.map { platform, pattern in
             (platform, try! NSRegularExpression(pattern: pattern, options: [.caseInsensitive]))
