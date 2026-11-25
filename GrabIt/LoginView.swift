@@ -20,7 +20,7 @@ struct LoginPlatformConfig {
         ),
         LoginPlatformConfig(
             platform: .douyin,
-            loginURL: "https://www.douyin.com/login",
+            loginURL: "https://www.douyin.com/",
             siteURL: "https://www.douyin.com/",
             domain: "douyin.com",
             markers: ["sessionid"],
@@ -28,7 +28,7 @@ struct LoginPlatformConfig {
         ),
         LoginPlatformConfig(
             platform: .weibo,
-            loginURL: "https://passport.weibo.com/signin/login",
+            loginURL: "https://passport.weibo.com/sso/signin",
             siteURL: "https://weibo.com/",
             domain: "weibo.com",
             markers: ["SCF", "WBP"],
@@ -36,7 +36,7 @@ struct LoginPlatformConfig {
         ),
         LoginPlatformConfig(
             platform: .kuaishou,
-            loginURL: "https://www.kuaishou.com/login",
+            loginURL: "https://www.kuaishou.com/",
             siteURL: "https://www.kuaishou.com/",
             domain: "kuaishou.com",
             markers: ["passToken"],
@@ -155,7 +155,7 @@ extension LoginPlatformConfig: Identifiable {
 struct LoginWebSheet: View {
     let config: LoginPlatformConfig
     @Environment(\.dismiss) private var dismiss
-    @State private var hint = "登录成功后将自动返回"
+    @State private var hint = "建议切换到短信验证码登录（扫码需用另一台设备）；登录成功后自动返回"
 
     var body: some View {
         NavigationStack {
@@ -191,6 +191,7 @@ struct LoginWebView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let wv = WKWebView(frame: .zero, configuration: context.coordinator.webConfig)
+        wv.customUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
         context.coordinator.webView = wv
         wv.load(URLRequest(url: URL(string: config.loginURL)!))
         context.coordinator.startPolling()
