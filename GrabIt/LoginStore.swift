@@ -1,7 +1,7 @@
 import SwiftUI
 import WebKit
 
-/// 小红书登录 Cookie 存储 + 登录 WebView
+/// 小红书登录 Cookie 存储
 final class LoginStore: ObservableObject {
     static let shared = LoginStore()
     @Published private(set) var isLoggedIn = false
@@ -23,7 +23,6 @@ final class LoginStore: ObservableObject {
     func logout() {
         defaults.removeObject(forKey: "grabit.login.cookie.\(Platform.xiaohongshu.rawValue)")
         isLoggedIn = false
-        let domains = ["https://xiaohongshu.com", "https://www.xiaohongshu.com"]
         WKWebsiteDataStore.default().fetchDataRecords(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes()) { records in
             let hits = records.filter { $0.displayName.contains("xiaohongshu.com") }
             if !hits.isEmpty {
@@ -33,21 +32,69 @@ final class LoginStore: ObservableObject {
     }
 }
 
-/// 登录页（内嵌 WebView 加载小红书桌面登录页，登录成功自动返回）
+/// 登录页（Tab）
+struct LoginView: View {
+    @ObservedObject private var store = LoginStore.shared
+    @State private var showLogin = false
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 16) {
+                Spacer()
+                if store.isLoggedIn {
+                    VStack(spacing: 12) {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 48))
+                            .foregroundStyle(.green)
+                        Text("小红书已登录")
+                            .font(.headline)
+                        Text("下载图片时自动获取无水印原图")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Button("注销") {
+                            store.logout()
+                        }
+                        .font(.subheadline)
+                        .foregroundStyle(.red)
+                        .padding(.top, 8)
+                    }
+                } else {
+                    Button {
+                        showLogin = true
+                    } label: {
+                        Text("登录小红书")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .background(Color(hex: "FF2442"))
+                            .foregroundStyle(.white)
+                            .clipShape(.rect(cornerRadius: 14))
+                    }
+                    Text("登录后下载图片时自动获取无水印原图")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+            }
+            .padding(24)
+            .navigationTitle("登录")
+            .sheet(isPresented: $showLogin) {
+                LoginSheet()
+            }
+        }
+    }
+}
+
+/// 登录弹窗（全屏 WebView，不遮挡二维码）
 struct LoginSheet: View {
     @Environment(\.dismiss) private var dismiss
-    @ObservedObject private var store = LoginStore.shared
-    @State private var sessionValue: String?
-    @State private var validating = false
 
     var body: some View {
         NavigationStack {
             LoginWebView(onDetected: { cookieHeader in
-                store.save(.xiaohongshu, cookies: cookieHeader)
+                LoginStore.shared.save(.xiaohongshu, cookies: cookieHeader)
                 dismiss()
-            }, onSessionSeen: { value in
-                sessionValue = value
-            }, sessionValue: $sessionValue, validating: $validating)
+            })
             .ignoresSafeArea(edges: .bottom)
             .navigationTitle("登录小红书")
             .navigationBarTitleDisplayMode(.inline)
@@ -56,53 +103,34 @@ struct LoginSheet: View {
                     Button("关闭") { dismiss() }
                 }
             }
-            .overlay {
-                if validating {
-                    VStack(spacing: 8) {
-                        ProgressView()
-                        Text("验证登录…")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(16)
-                    .background(.thinMaterial, in: .rect(cornerRadius: 12))
-                }
-            }
         }
     }
 }
 
 struct LoginWebView: UIViewRepresentable {
     let onDetected: (String) -> Void
-    let onSessionSeen: (String) -> Void
-    @Binding var sessionValue: String?
-    @Binding var validating: Bool
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(onDetected: onDetected, onSessionSeen: onSessionSeen)
+        Coordinator(onDetected: onDetected)
     }
 
     func makeUIView(context: Context) -> WKWebView {
         let wv = WKWebView(frame: .zero, configuration: context.coordinator.webConfig)
         wv.customUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
         context.coordinator.webView = wv
+        wv.navigationDelegate = context.coordinator
         wv.load(URLRequest(url: URL(string: "https://www.xiaohongshu.com/login")!))
-        context.coordinator.startPolling()
         return wv
     }
 
     func updateUIView(_ uiView: WKWebView, context: Context) {}
 
-    final class Coordinator {
+    final class Coordinator: NSObject, WKNavigationDelegate {
         let onDetected: (String) -> Void
-        let onSessionSeen: (String) -> Void
-        var timer: Timer?
         weak var webView: WKWebView?
-        private var lastSession: String?
 
-        init(onDetected: @escaping (String) -> Void, onSessionSeen: @escaping (String) -> Void) {
+        init(onDetected: @escaping (String) -> Void) {
             self.onDetected = onDetected
-            self.onSessionSeen = onSessionSeen
         }
 
         var webConfig: WKWebViewConfiguration {
@@ -111,45 +139,18 @@ struct LoginWebView: UIViewRepresentable {
             return c
         }
 
-        func startPolling() {
-            timer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in
-                self?.poll()
-            }
-        }
-
-        private func poll() {
+        /// 登录成功后页面会离开 /login，此时采集 Cookie（最可靠，不会误判访客态）
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            let url = webView.url?.absoluteString ?? ""
+            guard url.contains("xiaohongshu.com"), !url.contains("/login") else { return }
             WKWebsiteDataStore.default().httpCookieStore.getAllCookies { [weak self] cookies in
-                guard let self else { return }
                 let domainCookies = cookies.filter { $0.domain.contains("xiaohongshu.com") }
-                let sessionCookie = domainCookies.first { $0.name == "web_session" }
-                guard let sessionCookie, self.lastSession == nil || sessionCookie.value != self.lastSession else { return }
-                // 访客态也会种 web_session，需验证是否真的过了登录墙
-                if sessionCookie.value != self.lastSession {
-                    self.lastSession = sessionCookie.value
-                    self.onSessionSeen(sessionCookie.value)
-                    let header = domainCookies.map { "\($0.name)=\($0.value)" }.joined(separator: "; ")
-                    Task { [weak self] in
-                        let verified = await Self.verifyLogin(cookies: header)
-                        if verified {
-                            DispatchQueue.main.async {
-                                self?.timer?.invalidate()
-                                self?.onDetected(header)
-                            }
-                        }
-                    }
+                guard domainCookies.contains(where: { $0.name == "web_session" }) else { return }
+                let header = domainCookies.map { "\($0.name)=\($0.value)" }.joined(separator: "; ")
+                DispatchQueue.main.async {
+                    self?.onDetected(header)
                 }
             }
         }
-
-        static func verifyLogin(cookies: String) async -> Bool {
-            var request = URLRequest(url: URL(string: "https://www.xiaohongshu.com/explore")!, timeoutInterval: 15)
-            request.setValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36", forHTTPHeaderField: "User-Agent")
-            request.setValue(cookies, forHTTPHeaderField: "Cookie")
-            guard let (_, response) = try? await URLSession.shared.data(for: request),
-                  let finalURL = response.url?.absoluteString else { return false }
-            return !finalURL.contains("/login")
-        }
-
-        deinit { timer?.invalidate() }
     }
 }
