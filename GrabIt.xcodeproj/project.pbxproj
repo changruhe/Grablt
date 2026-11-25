@@ -39,7 +39,7 @@
 		BDFE09D4DB352FB86E47F4E0 /* XhsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XhsService.swift; sourceTree = "<group>"; };
 		CA776C02C238B53A4B982339 /* KuaishouService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KuaishouService.swift; sourceTree = "<group>"; };
 		CCA7DEBBE3DF0FA7AD0AEA97 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
-		D2CCE4BD6DE6C2FF2E285014 /* GrabIt.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = GrabIt.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D2CCE4BD6DE6C2FF2E285014 /* GrabIt.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GrabIt.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E790BFA41CC2AF39D57D96AF /* DownloadManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadManager.swift; sourceTree = "<group>"; };
 		F5EAD74D5EE910D95F5BCF2B /* LivePhotoAssembler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LivePhotoAssembler.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -180,6 +180,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "Apple Development";
+				DEVELOPMENT_TEAM = UWQ2S82R4D;
 				INFOPLIST_FILE = GrabIt/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -257,6 +258,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "Apple Development";
+				DEVELOPMENT_TEAM = UWQ2S82R4D;
 				INFOPLIST_FILE = GrabIt/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

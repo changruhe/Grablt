@@ -6,11 +6,11 @@ import UniformTypeIdentifiers
 /// 将 图片+视频 组装成 Photos 可接受的 Live Photo 素材对：
 /// 双方必须携带相同的 ContentIdentifier 元数据，否则保存报 3002。
 enum LivePhotoAssembler {
-    static func assemble(imageURL: URL, videoURL: URL) throws -> (still: URL, video: URL) {
+    static func assemble(imageURL: URL, videoURL: URL, forceVideoFrame: Bool = false) throws -> (still: URL, video: URL) {
         let contentID = UUID().uuidString
         let video = try rewrapVideoWithContentID(videoAt: videoURL, contentID: contentID)
         let still: URL
-        if isImageTooSmall(imageAt: imageURL, comparedToVideoAt: videoURL) {
+        if forceVideoFrame || isImageTooSmall(imageAt: imageURL, comparedToVideoAt: videoURL) {
             // 平台只给占位缩略图时，用视频首帧做静态图（尺寸与视频一致）
             still = try firstFrameJPEG(videoAt: videoURL, contentID: contentID)
         } else {

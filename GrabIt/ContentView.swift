@@ -119,6 +119,7 @@ struct ContentView: View {
                     Spacer()
 
                     Button {
+                        hapticTap(.medium)
                         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
                         if vm.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                            let clipboard = UIPasteboard.general.string {
@@ -242,6 +243,7 @@ struct ResultCard: View {
                 HStack(spacing: 12) {
                     Spacer()
                     Button {
+                        hapticTap(.light)
                         onOpenPhotos()
                     } label: {
                         Label("打开相册", systemImage: "photo.on.rectangle")
@@ -250,6 +252,7 @@ struct ResultCard: View {
                     .buttonStyle(.bordered)
 
                     Button {
+                        hapticTap(.light)
                         onOpenWeChat()
                     } label: {
                         Label("打开微信", systemImage: "message.fill")

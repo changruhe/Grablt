@@ -14,6 +14,9 @@ struct GrabItApp: App {
                     .tabItem { Label("取片", systemImage: "sparkles.rectangle.stack.fill") }
                     .tag("取片")
             }
+            .onChange(of: selectedTab) { _, _ in
+                hapticTap(.light)
+            }
         }
     }
 }

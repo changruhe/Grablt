@@ -41,41 +41,38 @@ struct LoginView: View {
         NavigationStack {
             VStack(spacing: 16) {
                 Spacer()
-                if store.isLoggedIn {
-                    VStack(spacing: 12) {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 48))
-                            .foregroundStyle(.green)
-                        Text("小红书已登录")
-                            .font(.headline)
-                        Text("下载图片时自动获取无水印原图")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        Button("注销") {
-                            hapticTap(.light)
-                            store.logout()
-                        }
-                        .font(.subheadline)
-                        .foregroundStyle(.red)
-                        .padding(.top, 8)
-                    }
-                } else {
+                // 平台登录行：未登录显示品牌色按钮；已登录置灰 + 右侧注销（后续可在此下方追加抖音/快手）
+                HStack(spacing: 12) {
                     Button {
                         hapticTap(.medium)
                         showLogin = true
                     } label: {
-                        Text("登录小红书")
+                        Text(store.isLoggedIn ? "小红书已登录" : "登录小红书")
                             .font(.headline)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 14)
-                            .background(Color(hex: "FF2442"))
-                            .foregroundStyle(.white)
+                            .background(store.isLoggedIn ? Color(.systemGray4) : Color(hex: "FF2442"))
+                            .foregroundStyle(store.isLoggedIn ? Color.secondary : .white)
                             .clipShape(.rect(cornerRadius: 14))
                     }
-                    Text("登录后下载图片时自动获取无水印原图")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    .disabled(store.isLoggedIn)
+
+                    if store.isLoggedIn {
+                        Button {
+                            hapticTap(.light)
+                            store.logout()
+                        } label: {
+                            Text("注销")
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(.red)
+                                .padding(.horizontal, 6)
+                        }
+                        .buttonStyle(.borderless)
+                    }
                 }
+                Text("登录后下载图片时自动获取无水印原图")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 Spacer()
             }
             .padding(24)

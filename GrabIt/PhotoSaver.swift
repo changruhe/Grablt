@@ -46,7 +46,8 @@ enum PhotoSaver {
                   let video = item.localFileURL else {
                 throw GrabError.badResponse("Live Photo 素材不完整")
             }
-            let pair = try LivePhotoAssembler.assemble(imageURL: image, videoURL: video)
+            let forceFrame = item.referer?.contains("xiaohongshu") == true
+            let pair = try LivePhotoAssembler.assemble(imageURL: image, videoURL: video, forceVideoFrame: forceFrame)
             try await saveLivePhoto(imageURL: pair.still, videoURL: pair.video)
         }
     }
