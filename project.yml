@@ -8,8 +8,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.9"
-    MARKETING_VERSION: "1.0.6"
-    CURRENT_PROJECT_VERSION: "6"
+    MARKETING_VERSION: "1.0.7"
+    CURRENT_PROJECT_VERSION: "7"
     TARGETED_DEVICE_FAMILY: "1"
     CODE_SIGN_STYLE: Automatic
 targets:
@@ -29,8 +29,8 @@ targets:
       path: GrabIt/Info.plist
       properties:
         CFBundleDisplayName: 取片
-        CFBundleShortVersionString: "1.0.6"
-        CFBundleVersion: "6"
+        CFBundleShortVersionString: "1.0.7"
+        CFBundleVersion: "7"
         CFBundleAllowMixedLocalizations: true
         CFBundleLocalizations:
           - zh-Hans
