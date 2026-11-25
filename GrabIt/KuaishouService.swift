@@ -5,9 +5,12 @@ enum KuaishouService {
         "Mozilla/5.0 (iPhone; CPU iPhone OS 27_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1"
     static let referer = "https://www.kuaishou.com/"
 
-    static func extract(url: String) async throws -> ExtractionResult {
+    static func extract(url: String, loginCookies: String? = nil) async throws -> ExtractionResult {
         var request = URLRequest(url: URL(string: url)!, timeoutInterval: 20)
         request.setValue(mobileUA, forHTTPHeaderField: "User-Agent")
+        if let loginCookies {
+            request.setValue(loginCookies, forHTTPHeaderField: "Cookie")
+        }
         let (data, _) = try await URLSession.shared.data(for: request)
         guard let html = String(data: data, encoding: .utf8),
               html.contains("INIT_STATE") else {

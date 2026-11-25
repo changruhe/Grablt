@@ -9,14 +9,19 @@ enum WeiboService {
 
     private static let fidRegex = try! NSRegularExpression(pattern: #"(?:fid=|/tv/show/)(\d+:\d+)"#)
 
-    static func extract(url: String) async throws -> ExtractionResult {
+    static func extract(url: String, loginCookies: String? = nil) async throws -> ExtractionResult {
         // 微博短视频：video.weibo.com/show?fid=xxx 或 weibo.com/tv/show/xxx
         if let fid = fidRegex.firstMatch(in: url, range: NSRange(url.startIndex..., in: url)),
            let r = Range(fid.range(at: 1), in: url) {
-            return try await extractVideoShow(url: url, fid: String(url[r]))
+            return try await extractVideoShow(url: url, fid: String(url[r]), loginCookies: loginCookies)
         }
         let bid = try await resolveBid(url: url)
-        let cookies = try await visitorCookies()
+        let cookies: String
+        if let loginCookies {
+            cookies = loginCookies
+        } else {
+            cookies = try await visitorCookies()
+        }
         var request = URLRequest(url: URL(string: "https://m.weibo.cn/statuses/show?id=\(bid)")!, timeoutInterval: 20)
         request.setValue(mobileUA, forHTTPHeaderField: "User-Agent")
         request.setValue(referer, forHTTPHeaderField: "Referer")
@@ -35,8 +40,13 @@ enum WeiboService {
     }
 
     /// 微博短视频：PC 组件接口 Component_Play_Playinfo（oid=fid），urls 含全部清晰度
-    static func extractVideoShow(url link: String, fid: String) async throws -> ExtractionResult {
-        let cookies = try await visitorCookies()
+    static func extractVideoShow(url link: String, fid: String, loginCookies: String? = nil) async throws -> ExtractionResult {
+        let cookies: String
+        if let loginCookies {
+            cookies = loginCookies
+        } else {
+            cookies = try await visitorCookies()
+        }
         let page = ("/tv/show/\(fid)" as NSString)
             .addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "/tv/show/\(fid)"
         let jsonBody = #"{"Component_Play_Playinfo":{"oid":"\#(fid)"}}"#

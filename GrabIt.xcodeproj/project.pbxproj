@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		16EB39087D7131300FAE7CE0 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCA7DEBBE3DF0FA7AD0AEA97 /* ContentView.swift */; };
 		174E29846287298EC5B828D0 /* LinkParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37270FA1A30AB95BEE85A95D /* LinkParser.swift */; };
+		20FE40E9A8D93A92D8E2EBE7 /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2FE01B7AFE86535193E23AA /* LoginView.swift */; };
 		22D9B8D8385DBC06F976610C /* CacheManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 063857E122B2B262E59B7F78 /* CacheManager.swift */; };
 		40E3C32E4D612232F4B52D21 /* DouyinService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 583F2F6AFC07467E52BDBBF2 /* DouyinService.swift */; };
 		48DA78386C7E9D59AAD4757B /* GrabItApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37C4C6B9E9903D59C21C5B30 /* GrabItApp.swift */; };
@@ -38,6 +39,7 @@
 		CA776C02C238B53A4B982339 /* KuaishouService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KuaishouService.swift; sourceTree = "<group>"; };
 		CCA7DEBBE3DF0FA7AD0AEA97 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		D2CCE4BD6DE6C2FF2E285014 /* GrabIt.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = GrabIt.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D2FE01B7AFE86535193E23AA /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
 		E790BFA41CC2AF39D57D96AF /* DownloadManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadManager.swift; sourceTree = "<group>"; };
 		F5EAD74D5EE910D95F5BCF2B /* LivePhotoAssembler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LivePhotoAssembler.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -73,6 +75,7 @@
 				CA776C02C238B53A4B982339 /* KuaishouService.swift */,
 				37270FA1A30AB95BEE85A95D /* LinkParser.swift */,
 				F5EAD74D5EE910D95F5BCF2B /* LivePhotoAssembler.swift */,
+				D2FE01B7AFE86535193E23AA /* LoginView.swift */,
 				31A07C0E336047FE48C396E1 /* Models.swift */,
 				B98CF5929634084B33BEC65D /* PhotoSaver.swift */,
 				42DD11CA21724AD02501EFD2 /* WeiboService.swift */,
@@ -160,6 +163,7 @@
 				DF44F9A8C23D08023F5BABAA /* KuaishouService.swift in Sources */,
 				174E29846287298EC5B828D0 /* LinkParser.swift in Sources */,
 				BAB04664CD51B5C011F7D1DA /* LivePhotoAssembler.swift in Sources */,
+				20FE40E9A8D93A92D8E2EBE7 /* LoginView.swift in Sources */,
 				600DF58455796E76985E54C9 /* Models.swift in Sources */,
 				9448A08B67B3260EBC3D1BA7 /* PhotoSaver.swift in Sources */,
 				F5EFD1FB6F3E0CB8135DF46A /* WeiboService.swift in Sources */,
@@ -222,7 +226,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -235,7 +239,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.0.6;
+				MARKETING_VERSION = 1.1.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -299,7 +303,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -318,7 +322,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.0.6;
+				MARKETING_VERSION = 1.1.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
