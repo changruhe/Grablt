@@ -4,25 +4,13 @@ enum XhsService {
     static let mobileUA =
         "Mozilla/5.0 (iPhone; CPU iPhone OS 27_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1"
 
-    static let desktopUA =
-        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-
-    static func extract(url: String, loginCookies: String? = nil) async throws -> ExtractionResult {
+    static func extract(url: String) async throws -> ExtractionResult {
         var request = URLRequest(url: URL(string: url)!, timeoutInterval: 20)
         request.setValue(mobileUA, forHTTPHeaderField: "User-Agent")
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let finalURL = response.url?.absoluteString,
               let html = String(data: data, encoding: .utf8) else {
             throw GrabError.badResponse("小红书链接打开失败")
-        }
-        // 登录态：尝试桌面版页面（可解析无水印原图），失败自动回退移动版
-        if let loginCookies,
-           let noteId = extractNoteId(from: finalURL) ?? nil,
-           let tokenRange = finalURL.range(of: "xsec_token=[^&]+", options: .regularExpression) {
-            let token = String(finalURL[tokenRange])
-            if let desktop = try? await fetchDesktopNote(noteId: noteId, token: token, cookies: loginCookies) {
-                return desktop
-            }
         }
         guard html.contains("__INITIAL_STATE__") else {
             throw GrabError.badResponse("小红书页面数据被拦截，换个链接试试")
@@ -62,26 +50,6 @@ enum XhsService {
             }
         }
         return nil
-    }
-
-    /// 桌面版 explore 页（需登录 Cookie），SSR 内嵌 noteDetailMap，图片为无水印的 WB 场景
-    static func fetchDesktopNote(noteId: String, token: String, cookies: String) async throws -> ExtractionResult? {
-        let urlString = "https://www.xiaohongshu.com/explore/\(noteId)?\(token)&xsec_source=app_share"
-        var request = URLRequest(url: URL(string: urlString)!, timeoutInterval: 20)
-        request.setValue(desktopUA, forHTTPHeaderField: "User-Agent")
-        request.setValue(cookies, forHTTPHeaderField: "Cookie")
-        let (data, response) = try await URLSession.shared.data(for: request)
-        guard let html = String(data: data, encoding: .utf8),
-              let finalURL = response.url?.absoluteString else { return nil }
-        if finalURL.contains("/login") {
-            // Cookie 已失效（访客态被误存为登录态），自动清除
-            await LoginStore.shared.logoutAsync(.xiaohongshu)
-            return nil
-        }
-        guard html.contains("noteDetailMap") else { return nil }
-        guard let json = parseState(html),
-              let note = locateNote(json: json, noteId: noteId) else { return nil }
-        return buildResult(note: note, link: urlString)
     }
 
     static func locateNote(json: [String: Any], noteId: String) -> [String: Any]? {

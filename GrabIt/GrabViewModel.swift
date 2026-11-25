@@ -25,13 +25,13 @@ final class GrabViewModel: ObservableObject {
                 let result: ExtractionResult
                 switch platform {
                 case .xiaohongshu:
-                    result = try await XhsService.extract(url: url, loginCookies: LoginStore.shared.cookies(for: .xiaohongshu))
+                    result = try await XhsService.extract(url: url)
                 case .douyin:
                     result = try await DouyinService.extract(url: url)
                 case .weibo:
-                    result = try await WeiboService.extract(url: url, loginCookies: LoginStore.shared.cookies(for: .weibo))
+                    result = try await WeiboService.extract(url: url)
                 case .kuaishou:
-                    result = try await KuaishouService.extract(url: url, loginCookies: LoginStore.shared.cookies(for: .kuaishou))
+                    result = try await KuaishouService.extract(url: url)
                 case .unknown:
                     throw GrabError.badResponse("暂不支持该平台")
                 }
