@@ -1,7 +1,29 @@
 import Foundation
 import Photos
 import ImageIO
+import AVFoundation
 import UniformTypeIdentifiers
+
+/** 探测本地媒体文件的实际分辨率（用于结果行展示） */
+enum MediaProbe {
+    static func imageSize(of file: URL) -> (w: Int, h: Int)? {
+        guard let source = CGImageSourceCreateWithURL(file as CFURL, nil),
+              let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let w = props[kCGImagePropertyPixelWidth] as? Int,
+              let h = props[kCGImagePropertyPixelHeight] as? Int else { return nil }
+        return (w, h)
+    }
+
+    static func videoSize(of file: URL) -> (w: Int, h: Int)? {
+        let asset = AVURLAsset(url: file)
+        guard let track = asset.tracks(withMediaType: .video).first else { return nil }
+        let size = track.naturalSize.applying(track.preferredTransform)
+        let w = Int(abs(size.width).rounded())
+        let h = Int(abs(size.height).rounded())
+        guard w > 0, h > 0 else { return nil }
+        return (w, h)
+    }
+}
 
 enum PhotoSaver {
     static func ensurePermission() async throws {

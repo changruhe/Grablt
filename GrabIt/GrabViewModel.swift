@@ -119,6 +119,9 @@ final class GrabViewModel: ObservableObject {
                         self.updateItem(resultID: resultID, itemID: itemID) { $0.state = .downloading(p) }
                     }
                 }
+                if let dims = MediaProbe.videoSize(of: video) {
+                    updateItem(resultID: resultID, itemID: itemID) { $0.width = dims.w; $0.height = dims.h }
+                }
                 updateItem(resultID: resultID, itemID: itemID) { $0.state = .saving }
                 updateItem(resultID: resultID, itemID: itemID) { $0.localFileURL = video }
                 try await PhotoSaver.save(item: currentItem(resultID: resultID, itemID: itemID)
@@ -135,6 +138,10 @@ final class GrabViewModel: ObservableObject {
                     Task { @MainActor in
                         self.updateItem(resultID: resultID, itemID: itemID) { $0.state = .downloading(p) }
                     }
+                }
+                let dims: (w: Int, h: Int)? = item.kind == .video ? MediaProbe.videoSize(of: file) : MediaProbe.imageSize(of: file)
+                if let dims {
+                    updateItem(resultID: resultID, itemID: itemID) { $0.width = dims.w; $0.height = dims.h }
                 }
                 updateItem(resultID: resultID, itemID: itemID) { $0.localFileURL = file }
                 updateItem(resultID: resultID, itemID: itemID) { $0.state = .saving }
