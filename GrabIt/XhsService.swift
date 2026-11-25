@@ -72,9 +72,13 @@ enum XhsService {
         request.setValue(cookies, forHTTPHeaderField: "Cookie")
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let html = String(data: data, encoding: .utf8),
-              let finalURL = response.url?.absoluteString,
-              !finalURL.contains("/login"),
-              html.contains("noteDetailMap") else { return nil }
+              let finalURL = response.url?.absoluteString else { return nil }
+        if finalURL.contains("/login") {
+            // Cookie 已失效（访客态被误存为登录态），自动清除
+            await LoginStore.shared.logoutAsync(.xiaohongshu)
+            return nil
+        }
+        guard html.contains("noteDetailMap") else { return nil }
         guard let json = parseState(html),
               let note = locateNote(json: json, noteId: noteId) else { return nil }
         return buildResult(note: note, link: urlString)

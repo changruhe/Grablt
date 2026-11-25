@@ -18,30 +18,6 @@ struct LoginPlatformConfig {
             markers: ["web_session"],
             brandColorHex: "FF2442"
         ),
-        LoginPlatformConfig(
-            platform: .douyin,
-            loginURL: "https://www.douyin.com/",
-            siteURL: "https://www.douyin.com/",
-            domain: "douyin.com",
-            markers: ["sessionid"],
-            brandColorHex: "000000"
-        ),
-        LoginPlatformConfig(
-            platform: .weibo,
-            loginURL: "https://passport.weibo.com/sso/signin",
-            siteURL: "https://weibo.com/",
-            domain: "weibo.com",
-            markers: ["SCF", "WBP"],
-            brandColorHex: "E6162D"
-        ),
-        LoginPlatformConfig(
-            platform: .kuaishou,
-            loginURL: "https://www.kuaishou.com/",
-            siteURL: "https://www.kuaishou.com/",
-            domain: "kuaishou.com",
-            markers: ["passToken"],
-            brandColorHex: "FE3666"
-        ),
     ]
 }
 
@@ -70,6 +46,10 @@ final class LoginStore: ObservableObject {
         loggedIn.insert(platform)
     }
 
+    func logoutAsync(_ platform: Platform) async {
+        await MainActor.run { logout(platform) }
+    }
+
     func logout(_ platform: Platform) {
         defaults.removeObject(forKey: "grabit.login.cookie.\(platform.rawValue)")
         loggedIn.remove(platform)
@@ -94,7 +74,7 @@ struct LoginView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 14) {
-                Text("登录后可获取小红书无水印原图；其余平台登录可提升稳定性")
+                Text("登录小红书后可获取无水印原图")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -223,20 +203,42 @@ struct LoginWebView: UIViewRepresentable {
             }
         }
 
+        private var lastSessionValue: String?
+        private var validating = false
+
         private func poll() {
             WKWebsiteDataStore.default().httpCookieStore.getAllCookies { [weak self] cookies in
                 guard let self else { return }
                 let domainCookies = cookies.filter { $0.domain.contains(self.config.domain) }
-                let names = Set(domainCookies.map(\.name))
-                guard !names.isDisjoint(with: self.config.markers) else { return }
+                let sessionCookie = domainCookies.first { $0.name == "web_session" }
+                guard let sessionCookie, sessionCookie.value != self.lastSessionValue, !self.validating else { return }
+                self.lastSessionValue = sessionCookie.value
+                self.validating = true
                 let header = domainCookies
                     .map { "\($0.name)=\($0.value)" }
                     .joined(separator: "; ")
-                DispatchQueue.main.async {
-                    self.timer?.invalidate()
-                    self.onDetected(header)
+                Task { [weak self] in
+                    // web_session 出现/变化不代表真登录（访客态也会种），请求桌面版页面验证
+                    let verified = await Self.verifyLogin(cookies: header)
+                    self?.validating = false
+                    if verified {
+                        DispatchQueue.main.async {
+                            self?.timer?.invalidate()
+                            self?.onDetected(header)
+                        }
+                    }
                 }
             }
+        }
+
+        /// 用当前 Cookie 请求桌面版首页：未登录会 302 到 /login
+        static func verifyLogin(cookies: String) async -> Bool {
+            var request = URLRequest(url: URL(string: "https://www.xiaohongshu.com/explore")!, timeoutInterval: 15)
+            request.setValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36", forHTTPHeaderField: "User-Agent")
+            request.setValue(cookies, forHTTPHeaderField: "Cookie")
+            guard let (_, response) = try? await URLSession.shared.data(for: request),
+                  let finalURL = response.url?.absoluteString else { return false }
+            return !finalURL.contains("/login")
         }
 
         deinit { timer?.invalidate() }
