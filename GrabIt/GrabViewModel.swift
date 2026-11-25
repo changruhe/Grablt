@@ -10,6 +10,7 @@ final class GrabViewModel: ObservableObject {
     @Published var errorMessage: String?
 
     private var saveTasks: [UUID: Task<Void, Never>] = [:]
+    private var xhsCookies: String? { LoginStore.shared.cookies(for: .xiaohongshu) }
 
     func extractAndSave() {
         guard !isExtracting else { return }
@@ -109,11 +110,13 @@ final class GrabViewModel: ObservableObject {
                     throw GrabError.badResponse("Live Photo 缺少图片")
                 }
                 let still = try await DownloadManager.download(
-                    candidates: [imageURLString], referer: item.referer, kind: .image
+                    candidates: [imageURLString], referer: item.referer, kind: .image,
+                    cookie: item.referer?.contains("xiaohongshu") == true ? xhsCookies : nil
                 ) { _ in }
                 updateItem(resultID: resultID, itemID: itemID) { $0.livePairImageURL = still }
                 let video = try await DownloadManager.download(
-                    candidates: item.videoURLs, referer: item.referer, kind: .video
+                    candidates: item.videoURLs, referer: item.referer, kind: .video,
+                    cookie: item.referer?.contains("xiaohongshu") == true ? xhsCookies : nil
                 ) { p in
                     Task { @MainActor in
                         self.updateItem(resultID: resultID, itemID: itemID) { $0.state = .downloading(p) }
@@ -133,7 +136,8 @@ final class GrabViewModel: ObservableObject {
                 updateItem(resultID: resultID, itemID: itemID) { $0.state = .downloading(0) }
                 let urls = item.kind == .video ? item.videoURLs : [item.imageURL].compactMap { $0 }
                 let file = try await DownloadManager.download(
-                    candidates: urls, referer: item.referer, kind: item.kind
+                    candidates: urls, referer: item.referer, kind: item.kind,
+                    cookie: item.referer?.contains("xiaohongshu") == true ? xhsCookies : nil
                 ) { p in
                     Task { @MainActor in
                         self.updateItem(resultID: resultID, itemID: itemID) { $0.state = .downloading(p) }

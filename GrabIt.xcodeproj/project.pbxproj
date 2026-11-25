@@ -20,11 +20,13 @@
 		BAB04664CD51B5C011F7D1DA /* LivePhotoAssembler.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5EAD74D5EE910D95F5BCF2B /* LivePhotoAssembler.swift */; };
 		DF44F9A8C23D08023F5BABAA /* KuaishouService.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA776C02C238B53A4B982339 /* KuaishouService.swift */; };
 		E36DE68CB1CCFAE6D6E8151B /* GrabViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CE582F37BB01AB180E24650 /* GrabViewModel.swift */; };
+		F50355446FC0315BA80D25EF /* LoginStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18802B6C7E8CB60BBD629AFF /* LoginStore.swift */; };
 		F5EFD1FB6F3E0CB8135DF46A /* WeiboService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42DD11CA21724AD02501EFD2 /* WeiboService.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		063857E122B2B262E59B7F78 /* CacheManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CacheManager.swift; sourceTree = "<group>"; };
+		18802B6C7E8CB60BBD629AFF /* LoginStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginStore.swift; sourceTree = "<group>"; };
 		1CE582F37BB01AB180E24650 /* GrabViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrabViewModel.swift; sourceTree = "<group>"; };
 		31A07C0E336047FE48C396E1 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		37270FA1A30AB95BEE85A95D /* LinkParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkParser.swift; sourceTree = "<group>"; };
@@ -73,6 +75,7 @@
 				CA776C02C238B53A4B982339 /* KuaishouService.swift */,
 				37270FA1A30AB95BEE85A95D /* LinkParser.swift */,
 				F5EAD74D5EE910D95F5BCF2B /* LivePhotoAssembler.swift */,
+				18802B6C7E8CB60BBD629AFF /* LoginStore.swift */,
 				31A07C0E336047FE48C396E1 /* Models.swift */,
 				B98CF5929634084B33BEC65D /* PhotoSaver.swift */,
 				42DD11CA21724AD02501EFD2 /* WeiboService.swift */,
@@ -160,6 +163,7 @@
 				DF44F9A8C23D08023F5BABAA /* KuaishouService.swift in Sources */,
 				174E29846287298EC5B828D0 /* LinkParser.swift in Sources */,
 				BAB04664CD51B5C011F7D1DA /* LivePhotoAssembler.swift in Sources */,
+				F50355446FC0315BA80D25EF /* LoginStore.swift in Sources */,
 				600DF58455796E76985E54C9 /* Models.swift in Sources */,
 				9448A08B67B3260EBC3D1BA7 /* PhotoSaver.swift in Sources */,
 				F5EFD1FB6F3E0CB8135DF46A /* WeiboService.swift in Sources */,

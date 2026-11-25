@@ -17,11 +17,11 @@ final class DownloadProgressDelegate: NSObject, URLSessionDownloadDelegate {
 
 enum DownloadManager {
     static func download(candidates: [String], referer: String?, kind: MediaKind,
-                         progress: @escaping (Double) -> Void) async throws -> URL {
+                         progress: @escaping (Double) -> Void, cookie: String? = nil) async throws -> URL {
         var lastError: Error = GrabError.badResponse("没有可用下载地址")
         for candidate in candidates {
             do {
-                return try await downloadOne(urlString: candidate, referer: referer, kind: kind, progress: progress)
+                return try await downloadOne(urlString: candidate, referer: referer, kind: kind, progress: progress, cookie: cookie)
             } catch {
                 lastError = error
             }
@@ -30,7 +30,7 @@ enum DownloadManager {
     }
 
     private static func downloadOne(urlString: String, referer: String?, kind: MediaKind,
-                                     progress: @escaping (Double) -> Void) async throws -> URL {
+                                     progress: @escaping (Double) -> Void, cookie: String? = nil) async throws -> URL {
         guard let url = URL(string: urlString) else {
             throw GrabError.badResponse("下载地址无效")
         }
@@ -39,6 +39,9 @@ enum DownloadManager {
         request.setValue(ua, forHTTPHeaderField: "User-Agent")
         if let referer {
             request.setValue(referer, forHTTPHeaderField: "Referer")
+        }
+        if let cookie {
+            request.setValue(cookie, forHTTPHeaderField: "Cookie")
         }
         let delegate = DownloadProgressDelegate(onProgress: progress)
         let session = URLSession(configuration: .ephemeral, delegate: delegate, delegateQueue: nil)
