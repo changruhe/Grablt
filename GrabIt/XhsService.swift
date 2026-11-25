@@ -173,13 +173,17 @@ enum XhsService {
 
     static func pickImageURL(_ dict: [String: Any]?) -> String? {
         guard let dict else { return nil }
+        // H5_PRV 是 240x320 占位图，必须优先取详情场景（1080px）与 url 字段
         if let infoList = dict["infoList"] as? [[String: Any]] ?? dict["info_list"] as? [[String: Any]] {
-            let scenes: Set<String> = ["H5_PRV", "WB_PRV", "CRD_WM_PRV"]
-            let preferred = infoList.first {
-                guard let scene = $0["imageScene"] as? String ?? $0["image_scene"] as? String else { return false }
-                return scenes.contains(scene)
+            let detailScenes = ["H5_DTL", "WB_DFT", "WB_DTL"]
+            for scene in detailScenes {
+                if let hit = infoList.first(where: {
+                    ($0["imageScene"] as? String ?? $0["image_scene"] as? String) == scene
+                }), let url = hit["url"] as? String, !url.isEmpty {
+                    return url
+                }
             }
-            if let url = (preferred ?? infoList.last)?["url"] as? String { return url }
+            if let url = (infoList.last)?["url"] as? String, !url.isEmpty { return url }
         }
         return dict["url"] as? String ?? dict["urlDefault"] as? String ?? dict["url_default"] as? String
     }
