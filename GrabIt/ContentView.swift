@@ -1,4 +1,10 @@
 import SwiftUI
+import UIKit
+
+/// 线性马达震动反馈
+func hapticTap(_ style: UIImpactFeedbackGenerator.FeedbackStyle = .medium) {
+    UIImpactFeedbackGenerator(style: style).impactOccurred()
+}
 
 struct ContentView: View {
     @StateObject private var vm = GrabViewModel()
@@ -98,6 +104,7 @@ struct ContentView: View {
 
                 HStack(spacing: 10) {
                     Button {
+                        hapticTap(.light)
                         vm.text = ""
                         withAnimation {
                             vm.clearResults()
@@ -211,7 +218,10 @@ struct ResultCard: View {
                     }
                 }
                 Spacer(minLength: 4)
-                Button(role: .destructive, action: onDelete) {
+                Button(role: .destructive) {
+                    hapticTap(.light)
+                    onDelete()
+                } label: {
                     Image(systemName: "trash")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
@@ -326,7 +336,10 @@ struct MediaRow: View {
                 .foregroundStyle(.green)
                 .labelStyle(.titleAndIcon)
         case .failed:
-            Button("重试", action: onRetry)
+            Button("重试") {
+                hapticTap(.light)
+                onRetry()
+            }
                 .font(.caption.weight(.semibold))
                 .buttonStyle(.borderedProminent)
                 .controlSize(.mini)
