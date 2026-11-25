@@ -52,6 +52,7 @@ struct LoginView: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         Button("注销") {
+                            hapticTap(.light)
                             store.logout()
                         }
                         .font(.subheadline)
@@ -60,6 +61,7 @@ struct LoginView: View {
                     }
                 } else {
                     Button {
+                        hapticTap(.medium)
                         showLogin = true
                     } label: {
                         Text("登录小红书")
@@ -100,7 +102,10 @@ struct LoginSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("关闭") { dismiss() }
+                    Button("关闭") {
+                        hapticTap(.light)
+                        dismiss()
+                    }
                 }
             }
         }

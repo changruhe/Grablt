@@ -3,8 +3,10 @@ import Foundation
 enum XhsService {
     static let mobileUA =
         "Mozilla/5.0 (iPhone; CPU iPhone OS 27_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1"
+    static let desktopUA =
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
-    static func extract(url: String) async throws -> ExtractionResult {
+    static func extract(url: String, loginCookies: String? = nil) async throws -> ExtractionResult {
         var request = URLRequest(url: URL(string: url)!, timeoutInterval: 20)
         request.setValue(mobileUA, forHTTPHeaderField: "User-Agent")
         let (data, response) = try await URLSession.shared.data(for: request)
@@ -12,16 +14,43 @@ enum XhsService {
               let html = String(data: data, encoding: .utf8) else {
             throw GrabError.badResponse("小红书链接打开失败")
         }
+        // 优先走桌面版页面：WB_DFT 场景是无水印全分辨率图（移动版只有带水印的 h5_1080jpg）
+        let noteId = extractNoteId(from: finalURL) ?? ""
+        if let tokenRange = finalURL.range(of: "xsec_token=[^&]+", options: .regularExpression) {
+            let token = String(finalURL[tokenRange])
+            var attempts: [String?] = [nil]
+            if let loginCookies { attempts.append(loginCookies) }
+            for cookie in attempts {
+                if let desktop = try? await fetchDesktopNote(noteId: noteId, token: token, cookie: cookie) {
+                    return desktop
+                }
+            }
+        }
         guard html.contains("__INITIAL_STATE__") else {
             throw GrabError.badResponse("小红书页面数据被拦截，换个链接试试")
         }
-        let noteId = extractNoteId(from: finalURL) ?? ""
         guard let json = parseState(html) else {
             throw GrabError.badResponse("小红书数据解析失败")
         }
         let note = locateNote(json: json, noteId: noteId)
         guard let note else { throw GrabError.badResponse("未能读取笔记内容（可能需要登录或链接失效）") }
         return buildResult(note: note, link: url)
+    }
+
+    /// 桌面版 explore 页：noteDetailMap 内嵌 WB_DFT（无水印全分辩率）。部分笔记需登录 Cookie
+    static func fetchDesktopNote(noteId: String, token: String, cookie: String?) async throws -> ExtractionResult? {
+        let urlString = "https://www.xiaohongshu.com/explore/\(noteId)?\(token)&xsec_source=pc_feed"
+        var request = URLRequest(url: URL(string: urlString)!, timeoutInterval: 20)
+        request.setValue(desktopUA, forHTTPHeaderField: "User-Agent")
+        if let cookie { request.setValue(cookie, forHTTPHeaderField: "Cookie") }
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let html = String(data: data, encoding: .utf8),
+              let finalURL = response.url?.absoluteString,
+              !finalURL.contains("/login"),
+              html.contains("noteDetailMap") else { return nil }
+        guard let json = parseState(html),
+              let note = locateNote(json: json, noteId: noteId) else { return nil }
+        return buildResult(note: note, link: urlString)
     }
 
     static func extractNoteId(from url: String) -> String? {

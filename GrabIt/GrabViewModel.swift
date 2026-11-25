@@ -26,7 +26,7 @@ final class GrabViewModel: ObservableObject {
                 let result: ExtractionResult
                 switch platform {
                 case .xiaohongshu:
-                    result = try await XhsService.extract(url: url)
+                    result = try await XhsService.extract(url: url, loginCookies: xhsCookies)
                 case .douyin:
                     result = try await DouyinService.extract(url: url)
                 case .weibo:
