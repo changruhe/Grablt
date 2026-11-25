@@ -135,21 +135,15 @@ extension LoginPlatformConfig: Identifiable {
 struct LoginWebSheet: View {
     let config: LoginPlatformConfig
     @Environment(\.dismiss) private var dismiss
-    @State private var hint = "建议切换到短信验证码登录（扫码需用另一台设备）；登录成功后自动返回"
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                LoginWebView(config: config) { cookieHeader in
-                    LoginStore.shared.save(config.platform, cookies: cookieHeader)
-                    dismiss()
-                }
-                .ignoresSafeArea(edges: .bottom)
-                Text(hint)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .padding(10)
+            // 网页全屏干净渲染：不遮挡二维码/登录表单
+            LoginWebView(config: config) { cookieHeader in
+                LoginStore.shared.save(config.platform, cookies: cookieHeader)
+                dismiss()
             }
+            .ignoresSafeArea(edges: .bottom)
             .navigationTitle("登录\(config.platform.rawValue)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
