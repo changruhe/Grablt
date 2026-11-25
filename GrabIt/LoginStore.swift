@@ -47,8 +47,15 @@ struct LoginView: View {
                         hapticTap(.medium)
                         showLogin = true
                     } label: {
-                        Text(store.isLoggedIn ? "小红书已登录" : "登录小红书")
-                            .font(.headline)
+                        HStack(spacing: 8) {
+                            Image("XhsLogo")
+                                .renderingMode(.template)
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 22, height: 22)
+                            Text(store.isLoggedIn ? "小红书已登录" : "登录小红书")
+                                .font(.headline)
+                        }
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 14)
                             .background(store.isLoggedIn ? Color(.systemGray4) : Color(hex: "FF2442"))
