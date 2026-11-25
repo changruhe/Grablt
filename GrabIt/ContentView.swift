@@ -8,6 +8,7 @@ func hapticTap(_ style: UIImpactFeedbackGenerator.FeedbackStyle = .medium) {
 
 struct ContentView: View {
     @StateObject private var vm = GrabViewModel()
+    @State private var showLogin = false
     @Environment(\.openURL) private var openURL
 
     var body: some View {
@@ -19,6 +20,7 @@ struct ContentView: View {
                 VStack(spacing: 20) {
                     header
                     inputCard
+                    loginRow
                     if let status = vm.statusMessage {
                         statusRow(status)
                     }
@@ -141,6 +143,34 @@ struct ContentView: View {
                     .disabled(vm.isExtracting)
                 }
             }
+        }
+    }
+
+    private var loginRow: some View {
+        HStack(spacing: 8) {
+            if LoginStore.shared.isLoggedIn {
+                Label("小红书已登录", systemImage: "checkmark.circle.fill")
+                    .font(.caption)
+                    .foregroundStyle(.green)
+                Spacer()
+                Button("注销") {
+                    LoginStore.shared.logout()
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            } else {
+                Button {
+                    showLogin = true
+                } label: {
+                    Label("登录小红书获取无水印原图", systemImage: "person.crop.circle.badge.plus")
+                        .font(.caption)
+                        .foregroundStyle(.blue)
+                }
+            }
+        }
+        .padding(.horizontal, 4)
+        .sheet(isPresented: $showLogin) {
+            LoginSheet()
         }
     }
 
