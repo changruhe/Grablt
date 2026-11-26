@@ -77,7 +77,17 @@ struct SettingsView: View {
             .sheet(isPresented: $showLogin) {
                 LoginSheet()
             }
+            .overlay(alignment: .bottom) {
+                Text("当前版本：V\(Self.appVersion)")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .padding(.bottom, 16)
+            }
         }
+    }
+
+    private static var appVersion: String {
+        (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? ""
     }
 }
 
