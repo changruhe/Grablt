@@ -195,7 +195,12 @@ enum LivePhotoAssembler {
             group.enter()
             audioQueue.async {
                 defer { group.leave() }
-                appendSilence(to: silentAudioInput, duration: reader.timeRange.duration.seconds)
+                // reader.timeRange 未设置时 duration 为 inf/NaN，Int() 转换会直接崩溃（HDR 实况无音轨视频实测）
+                var silenceDuration = CMTimeGetSeconds(videoTrack.timeRange.duration)
+                if silenceDuration.isNaN || silenceDuration.isInfinite || silenceDuration <= 0 {
+                    silenceDuration = 2.0
+                }
+                appendSilence(to: silentAudioInput, duration: min(silenceDuration, 3.0))
                 silentAudioInput.markAsFinished()
             }
         }
@@ -240,7 +245,8 @@ enum LivePhotoAssembler {
         guard let formatDesc else { return }
         let framesPerChunk = 1024
         let bytesPerChunk = framesPerChunk * 2
-        let totalFrames = Int(sampleRate * max(0.5, duration))
+        let safeDuration = duration.isFinite ? min(max(duration, 0.5), 3.0) : 2.0
+        let totalFrames = Int(sampleRate * safeDuration)
         var frame: Int64 = 0
         let zeroBytes = [UInt8](repeating: 0, count: bytesPerChunk)
         while frame < Int64(totalFrames) {

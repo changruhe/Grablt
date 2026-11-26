@@ -46,7 +46,9 @@ enum PhotoSaver {
                   let video = item.localFileURL else {
                 throw GrabError.badResponse("Live Photo 素材不完整")
             }
-            let forceFrame = item.referer?.contains("xiaohongshu") == true
+            // 桌面版 nd_dft 图源干净且与笔记封面一致，直接用原图；只有回退到带水印 h5 图源时才用视频首帧
+            let isXhs = item.referer?.contains("xiaohongshu") == true
+            let forceFrame = isXhs && !(item.imageURL?.contains("nd_dft") ?? false)
             let pair = try LivePhotoAssembler.assemble(imageURL: image, videoURL: video, forceVideoFrame: forceFrame)
             try await saveLivePhoto(imageURL: pair.still, videoURL: pair.video)
         }
