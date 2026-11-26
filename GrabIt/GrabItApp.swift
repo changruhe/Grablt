@@ -7,12 +7,12 @@ struct GrabItApp: App {
     var body: some Scene {
         WindowGroup {
             TabView(selection: $selectedTab) {
-                LoginView()
-                    .tabItem { Label("登录", systemImage: "person.crop.circle") }
-                    .tag("登录")
                 ContentView()
                     .tabItem { Label("取片", systemImage: "sparkles.rectangle.stack.fill") }
                     .tag("取片")
+                SettingsView()
+                    .tabItem { Label("设置", systemImage: "gearshape") }
+                    .tag("设置")
             }
             .onChange(of: selectedTab) { _, _ in
                 hapticTap(.light)

@@ -9,6 +9,8 @@ enum XhsService {
     static func extract(url: String, loginCookies: String? = nil) async throws -> ExtractionResult {
         var request = URLRequest(url: URL(string: url)!, timeoutInterval: 20)
         request.setValue(mobileUA, forHTTPHeaderField: "User-Agent")
+        // 与安卓 OkHttp 行为对齐：不自动携带系统 cookie 存储里的历史 cookie，只发显式设置的头
+        request.httpShouldHandleCookies = false
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let finalURL = response.url?.absoluteString,
               let html = String(data: data, encoding: .utf8) else {
@@ -42,6 +44,11 @@ enum XhsService {
         let urlString = "https://www.xiaohongshu.com/explore/\(noteId)?\(token)&xsec_source=pc_feed"
         var request = URLRequest(url: URL(string: urlString)!, timeoutInterval: 20)
         request.setValue(desktopUA, forHTTPHeaderField: "User-Agent")
+        // 风控按请求头判定：缺 Accept 会被 302 到登录页，导致回退移动版拿到带水印图
+        request.setValue("text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8", forHTTPHeaderField: "Accept")
+        request.setValue("zh-CN,zh;q=0.9", forHTTPHeaderField: "Accept-Language")
+        // 与安卓 OkHttp 行为对齐：不自动携带系统 cookie 存储里的历史 cookie（设备风控可能按旧 cookie 拉黑），只发显式设置的头
+        request.httpShouldHandleCookies = false
         if let cookie { request.setValue(cookie, forHTTPHeaderField: "Cookie") }
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let html = String(data: data, encoding: .utf8),
@@ -116,8 +123,9 @@ enum XhsService {
             ?? ((note["desc"] as? String) ?? "").prefix(30).description
         let author = dig(note, "user", "nickname") as? String
             ?? dig(note, "user", "nickName") as? String
-        let cover = (note["cover"] as? [String: Any])?["url"] as? String
-            ?? ((note["imageList"] as? [[String: Any]])?.first)?["url"] as? String
+        // 桌面版数据 cover.url / imageList[].url 为空，必须走 pickImageURL（infoList）
+        let cover = pickImageURL(note["cover"] as? [String: Any])
+            ?? ((note["imageList"] as? [[String: Any]] ?? []).first).flatMap { pickImageURL($0) }
         var items: [MediaItem] = []
         let type = note["type"] as? String ?? ""
 

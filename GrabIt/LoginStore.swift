@@ -32,58 +32,48 @@ final class LoginStore: ObservableObject {
     }
 }
 
-/// 登录页（Tab）
-struct LoginView: View {
+/// 设置页：原生设置列表样式，登录管理分区（后续可追加抖音/快手）
+struct SettingsView: View {
     @ObservedObject private var store = LoginStore.shared
     @State private var showLogin = false
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 16) {
-                Spacer()
-                // 平台登录行：未登录显示品牌色按钮；已登录置灰 + 右侧注销（后续可在此下方追加抖音/快手）
-                HStack(spacing: 12) {
+            Form {
+                Section {
                     Button {
                         hapticTap(.medium)
-                        showLogin = true
+                        if store.isLoggedIn {
+                            store.logout()
+                        } else {
+                            showLogin = true
+                        }
                     } label: {
-                        HStack(spacing: 8) {
+                        HStack(spacing: 12) {
                             Image("XhsLogo")
                                 .renderingMode(.template)
                                 .resizable()
                                 .scaledToFit()
                                 .frame(width: 22, height: 22)
-                            Text(store.isLoggedIn ? "小红书已登录" : "登录小红书")
-                                .font(.headline)
+                                .foregroundStyle(Color(hex: "FF2442"))
+                            Text(store.isLoggedIn ? "注销" : "小红书登录")
+                                .font(.body)
+                                .foregroundStyle(store.isLoggedIn ? Color.red : .primary)
+                            Spacer()
+                            if !store.isLoggedIn {
+                                Image(systemName: "chevron.right")
+                                    .font(.footnote.weight(.semibold))
+                                    .foregroundStyle(.tertiary)
+                            }
                         }
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 14)
-                            .background(store.isLoggedIn ? Color(.systemGray4) : Color(hex: "FF2442"))
-                            .foregroundStyle(store.isLoggedIn ? Color.secondary : .white)
-                            .clipShape(.rect(cornerRadius: 14))
                     }
-                    .disabled(store.isLoggedIn)
-
-                    if store.isLoggedIn {
-                        Button {
-                            hapticTap(.light)
-                            store.logout()
-                        } label: {
-                            Text("注销")
-                                .font(.subheadline.weight(.medium))
-                                .foregroundStyle(.red)
-                                .padding(.horizontal, 6)
-                        }
-                        .buttonStyle(.borderless)
-                    }
+                } header: {
+                    Text("登录管理")
+                } footer: {
+                    Text("登录后下载图片时自动获取无水印图片")
                 }
-                Text("登录后下载图片时自动获取无水印原图")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Spacer()
             }
-            .padding(24)
-            .navigationTitle("登录")
+            .navigationTitle("设置")
             .sheet(isPresented: $showLogin) {
                 LoginSheet()
             }
