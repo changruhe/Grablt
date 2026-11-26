@@ -255,8 +255,15 @@ struct ResultCard: View {
                         hapticTap(.light)
                         onOpenWeChat()
                     } label: {
-                        Label("打开微信", systemImage: "message.fill")
-                            .font(.subheadline.weight(.medium))
+                        Label {
+                            Text("打开微信")
+                        } icon: {
+                            Image("WechatLogo")
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 16, height: 16)
+                        }
+                        .font(.subheadline.weight(.medium))
                     }
                     .buttonStyle(.bordered)
                 }
