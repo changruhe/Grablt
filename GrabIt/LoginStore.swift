@@ -94,6 +94,16 @@ struct LoginSheet: View {
             .ignoresSafeArea(edges: .bottom)
             .navigationTitle("登录小红书")
             .navigationBarTitleDisplayMode(.inline)
+            .overlay(alignment: .top) {
+                // 顶部小悬浮提示：不挡中部二维码，也不拦截点击
+                Text("请截图登录二维码，在小红书APP中扫码登录")
+                    .font(.caption.weight(.medium))
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(.thinMaterial, in: Capsule())
+                    .padding(.top, 8)
+                    .allowsHitTesting(false)
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("关闭") {
