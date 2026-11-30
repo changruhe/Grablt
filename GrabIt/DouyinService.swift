@@ -99,7 +99,26 @@ enum DouyinService {
         // 访客身份先行：无 ttwid 时短链易被风控跳验证页导致解析不到作品 ID
         let cookie = try? await ensureTtwid()
         let id = try await resolveId(url: url, cookie: cookie)
-        // 纯 HTTP 直取分享页 SSR（快；WebView 路径慢且图文页会误抓到视频）
+        // ① APP feed 接口：图集实况（images[].video）数据最全，SSR 分享页不含实况
+        for host in ["https://api5-normal-c-hl.amemv.com", "https://aweme.snssdk.com"] {
+            for aid in ["6383", "1128"] {
+                if let data = try? await fetchJSON(url: "\(host)/aweme/v1/feed/?aweme_id=\(id)&aid=\(aid)", ua: Self.iPhoneUA),
+                   let item = findAwemeItem(data, id: id),
+                   let result = buildResult(detail: item, link: url) {
+                    return result
+                }
+            }
+        }
+        // ② web detail 接口
+        if let data = try? await fetchJSON(
+            url: "https://www.douyin.com/aweme/v1/web/aweme/detail/?aweme_id=\(id)&aid=6383",
+            ua: Self.windowsUA,
+            extra: ["Origin": "https://open.douyin.com", "Referer": "https://open.douyin.com/"]),
+           let detail = data["aweme_detail"] as? [String: Any],
+           let result = buildResult(detail: detail, link: url) {
+            return result
+        }
+        // ③ 纯 HTTP 分享页 SSR 兜底（快；WebView 路径慢且图文页会误抓到视频）
         for path in ["share/video", "share/note"] {
             if let html = try? await fetchSharePage(path: path, id: id, cookie: cookie),
                let item = parseRouterItem(html),
@@ -156,6 +175,24 @@ enum DouyinService {
             return cookie
         }
         return nil
+    }
+
+    static let iPhoneUA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
+    static let windowsUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
+
+    private static func fetchJSON(url: String, ua: String, extra: [String: String] = [:]) async throws -> [String: Any]? {
+        var request = URLRequest(url: URL(string: url)!, timeoutInterval: 15)
+        request.setValue(ua, forHTTPHeaderField: "User-Agent")
+        request.setValue("application/json, text/plain, */*", forHTTPHeaderField: "Accept")
+        request.setValue("zh-CN,zh;q=0.9", forHTTPHeaderField: "Accept-Language")
+        for (k, v) in extra { request.setValue(v, forHTTPHeaderField: k) }
+        let (data, _) = try await URLSession.shared.data(for: request)
+        return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+    }
+
+    private static func findAwemeItem(_ data: [String: Any]?, id: String) -> [String: Any]? {
+        guard let list = data?["aweme_list"] as? [[String: Any]] else { return nil }
+        return list.first { ($0["aweme_id"] as? String) == id }
     }
 
     static func fetchSharePage(path: String, id: String, cookie: String?) async throws -> String {
