@@ -36,6 +36,7 @@ final class LoginStore: ObservableObject {
 struct SettingsView: View {
     @ObservedObject private var store = LoginStore.shared
     @State private var showLogin = false
+    @State private var showChangelog = false
 
     var body: some View {
         NavigationStack {
@@ -77,17 +78,117 @@ struct SettingsView: View {
             .sheet(isPresented: $showLogin) {
                 LoginSheet()
             }
+            .sheet(isPresented: $showChangelog) {
+                ChangelogView()
+            }
             .overlay(alignment: .bottom) {
-                Text("当前版本：V\(Self.appVersion)")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .padding(.bottom, 16)
+                HStack(spacing: 12) {
+                    Text("当前版本：V\(Self.appVersion)")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    Button {
+                        hapticTap(.light)
+                        showChangelog = true
+                    } label: {
+                        Text("更新日志")
+                            .font(.footnote.weight(.medium))
+                            .foregroundStyle(Color.accentColor)
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.bottom, 16)
             }
         }
     }
 
     private static var appVersion: String {
         (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? ""
+    }
+}
+
+/// 更新日志（新版本在前）
+enum Changelog {
+    struct Entry {
+        let version: String
+        let notes: [String]
+    }
+
+    static let entries: [Entry] = [
+        Entry(version: "1.1.2", notes: [
+            "小红书实况照片兼容 OPPO 相册识别",
+            "修复抖音图文链接无法解析作品 ID",
+            "抖音图集支持 Live Photo 实况下载",
+        ]),
+        Entry(version: "1.1.1", notes: [
+            "登录页新增二维码截图提示",
+            "修复 HDR 实况照片解析闪退",
+            "实况照片封面改用笔记原图，更清晰",
+        ]),
+        Entry(version: "1.1.0", notes: [
+            "底部导航改为「取片 / 设置」，登录移入设置页",
+            "修复结果卡封面图缺失",
+            "修复小红书部分笔记请求被风控",
+        ]),
+        Entry(version: "1.0.7", notes: [
+            "小红书改用桌面版图源，图片无水印全分辨率",
+            "全部按钮支持马达震动反馈",
+        ]),
+        Entry(version: "1.0.6", notes: [
+            "结果列表显示实际下载分辨率",
+        ]),
+        Entry(version: "1.0.5", notes: [
+            "修复小红书图片下载为 240×320 占位小图",
+        ]),
+        Entry(version: "1.0.4", notes: [
+            "新增快手视频 / 图片下载",
+        ]),
+        Entry(version: "1.0.3", notes: [
+            "支持微博短视频（fid 链接）解析",
+        ]),
+        Entry(version: "1.0.2", notes: [
+            "解析稳定性与兼容性修复",
+        ]),
+        Entry(version: "1.0.1", notes: [
+            "稳定性修复",
+        ]),
+        Entry(version: "1.0.0", notes: [
+            "首个版本：小红书 / 抖音 / 微博 视频与图片下载",
+        ]),
+    ]
+}
+
+/// 更新日志弹窗
+struct ChangelogView: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                ForEach(Changelog.entries, id: \.version) { entry in
+                    Section("V\(entry.version)") {
+                        ForEach(entry.notes, id: \.self) { note in
+                            HStack(alignment: .top, spacing: 8) {
+                                Text("·")
+                                    .foregroundStyle(.secondary)
+                                Text(note)
+                                    .font(.subheadline)
+                            }
+                        }
+                    }
+                }
+            }
+            .navigationTitle("更新日志")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("关闭") {
+                        hapticTap(.light)
+                        dismiss()
+                    }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 }
 
