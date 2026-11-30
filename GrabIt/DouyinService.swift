@@ -99,8 +99,16 @@ enum DouyinService {
         // 访客身份先行：无 ttwid 时短链易被风控跳验证页导致解析不到作品 ID
         let cookie = try? await ensureTtwid()
         let id = try await resolveId(url: url, cookie: cookie)
+        // 纯 HTTP 直取分享页 SSR（快；WebView 路径慢且图文页会误抓到视频）
+        for path in ["share/video", "share/note"] {
+            if let html = try? await fetchSharePage(path: path, id: id, cookie: cookie),
+               let item = parseRouterItem(html),
+               let result = buildResult(detail: item, link: url) {
+                return result
+            }
+        }
+        // WebView 兜底
         let engine = await DouyinWebEngine()
-        // 视频页与图文页都试（图文作品的分享页是 share/note）
         for path in ["share/video", "share/note"] {
             let shareURL = "https://www.iesdouyin.com/\(path)/\(id)/"
             if let payloads = try? await engine.run(url: shareURL),
@@ -146,6 +154,43 @@ enum DouyinService {
             let cookie = String(setCookies[range])
             cachedTtwid = cookie
             return cookie
+        }
+        return nil
+    }
+
+    static func fetchSharePage(path: String, id: String, cookie: String?) async throws -> String {
+        let urlString = "https://www.iesdouyin.com/\(path)/\(id)/"
+        var request = URLRequest(url: URL(string: urlString)!, timeoutInterval: 20)
+        request.setValue(DouyinWebEngine.mobileUA, forHTTPHeaderField: "User-Agent")
+        request.setValue("text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", forHTTPHeaderField: "Accept")
+        request.setValue("zh-CN,zh;q=0.9", forHTTPHeaderField: "Accept-Language")
+        if let cookie { request.setValue(cookie, forHTTPHeaderField: "Cookie") }
+        let (data, _) = try await URLSession.shared.data(for: request)
+        guard let html = String(data: data, encoding: .utf8) else {
+            throw GrabError.badResponse("抖音分享页读取失败")
+        }
+        return html
+    }
+
+    /// 从 SSR 的 _ROUTER_DATA 取作品对象（视频页 / 图文页结构一致）
+    static func parseRouterItem(_ html: String) -> [String: Any]? {
+        guard let marker = html.range(of: "window._ROUTER_DATA") else { return nil }
+        guard let eq = html[marker.upperBound...].firstIndex(of: "=") else { return nil }
+        let afterEq = html[html.index(after: eq)...]
+        guard let end = afterEq.range(of: "</script>") else { return nil }
+        var json = String(afterEq[..<end.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
+        if json.hasSuffix(";") { json.removeLast() }
+        json = json.replacingOccurrences(of: "undefined", with: "null")
+        guard let data = json.data(using: .utf8),
+              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let loader = root["loaderData"] as? [String: Any] else { return nil }
+        for (_, page) in loader {
+            guard let page = page as? [String: Any] else { continue }
+            let info = (page["videoInfoRes"] as? [String: Any]) ?? (page["noteInfoRes"] as? [String: Any])
+            guard let info,
+                  let list = info["item_list"] as? [[String: Any]],
+                  let first = list.first else { continue }
+            return first
         }
         return nil
     }
@@ -245,10 +290,13 @@ enum DouyinService {
                 }
                 guard let imageURL = urls.first else { continue }
                 var liveVideoURLs: [String] = []
-                if let liveVideo = img["video"] as? [String: Any],
-                   let playAddr = liveVideo["play_addr"] as? [String: Any],
-                   let playURLs = playAddr["url_list"] as? [String], !playURLs.isEmpty {
-                    liveVideoURLs = playURLs.map { $0.replacingOccurrences(of: "playwm", with: "play") }
+                if let liveVideo = img["video"] as? [String: Any] {
+                    if let playURLs = (liveVideo["play_addr"] as? [String: Any])?["url_list"] as? [String], !playURLs.isEmpty {
+                        liveVideoURLs = playURLs.map { $0.replacingOccurrences(of: "playwm", with: "play") }
+                    } else if let uri = liveVideo["uri"] as? String ?? (liveVideo["play_addr"] as? [String: Any])?["uri"] as? String,
+                              !uri.isEmpty, !uri.hasPrefix("http") {
+                        liveVideoURLs = ["1080p", "720p"].map { "https://aweme.snssdk.com/aweme/v1/play/?line=0&ratio=\($0)&video_id=\(uri)" }
+                    }
                 }
                 items.append(MediaItem(
                     kind: liveVideoURLs.isEmpty ? .image : .livePhoto,
