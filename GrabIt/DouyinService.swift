@@ -274,6 +274,41 @@ enum DouyinService {
         return score
     }
 
+    /// 图集实况视频地址：来源 image.video / image.video_play_addr / image.video_download_addr，
+    /// 取 play_addr/play_addr_h264/play_addr_lowbr/download_addr 的直链或 uri（走 iesdouyin play 接口），过滤 mp3
+    private static func extractLiveVideoURLs(from image: [String: Any]) -> [String] {
+        var video: [String: Any]?
+        if let v = image["video"] as? [String: Any] {
+            video = v
+        } else if let pa = image["video_play_addr"] as? [String: Any] {
+            video = ["play_addr": pa]
+        } else if let da = image["video_download_addr"] as? [String: Any] {
+            video = ["download_addr": da]
+        }
+        guard let video else { return [] }
+        var out: [String] = []
+        for key in ["play_addr", "play_addr_h264", "play_addr_lowbr", "download_addr"] {
+            guard let addr = video[key] as? [String: Any] else { continue }
+            if let urls = addr["url_list"] as? [String] {
+                out += urls.filter { !$0.isEmpty && !$0.lowercased().contains(".mp3") }
+                    .map { $0.replacingOccurrences(of: "playwm", with: "play") }
+            }
+            if out.isEmpty, let uri = addr["uri"] as? String, !uri.isEmpty,
+               !uri.hasPrefix("http"), !uri.lowercased().contains("mp3") {
+                out.append(douyinPlayURL(uri))
+            }
+        }
+        if out.isEmpty, let vid = video["vid"] as? String, !vid.isEmpty, !vid.lowercased().contains("mp3") {
+            out.append(vid.hasPrefix("http") ? vid : douyinPlayURL(vid))
+        }
+        var seen = Set<String>()
+        return out.filter { seen.insert($0).inserted }
+    }
+
+    private static func douyinPlayURL(_ videoId: String) -> String {
+        "https://www.iesdouyin.com/aweme/v1/play/?video_id=\(videoId)&ratio=1080p&line=0&is_play_url=1&watermark=0&source=PackSourceEnum_PUBLISH"
+    }
+
     static func buildResult(detail: [String: Any], link: String) -> ExtractionResult? {
         let desc = (detail["desc"] as? String) ?? ""
         let author = dig(detail, "author")?["nickname"] as? String
@@ -289,15 +324,7 @@ enum DouyinService {
                     urls = [preferred] + urls.filter { $0 != preferred }
                 }
                 guard let imageURL = urls.first else { continue }
-                var liveVideoURLs: [String] = []
-                if let liveVideo = img["video"] as? [String: Any] {
-                    if let playURLs = (liveVideo["play_addr"] as? [String: Any])?["url_list"] as? [String], !playURLs.isEmpty {
-                        liveVideoURLs = playURLs.map { $0.replacingOccurrences(of: "playwm", with: "play") }
-                    } else if let uri = liveVideo["uri"] as? String ?? (liveVideo["play_addr"] as? [String: Any])?["uri"] as? String,
-                              !uri.isEmpty, !uri.hasPrefix("http") {
-                        liveVideoURLs = ["1080p", "720p"].map { "https://aweme.snssdk.com/aweme/v1/play/?line=0&ratio=\($0)&video_id=\(uri)" }
-                    }
-                }
+                let liveVideoURLs = extractLiveVideoURLs(from: img)
                 items.append(MediaItem(
                     kind: liveVideoURLs.isEmpty ? .image : .livePhoto,
                     previewURL: imageURL,
