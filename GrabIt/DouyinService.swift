@@ -96,17 +96,17 @@ enum DouyinService {
     static let referer = "https://www.douyin.com/"
 
     static func extract(url: String) async throws -> ExtractionResult {
-        let id = try await resolveId(url: url)
-        let shareURL = "https://www.iesdouyin.com/share/video/\(id)/"
+        // 访客身份先行：无 ttwid 时短链易被风控跳验证页导致解析不到作品 ID
+        let cookie = try? await ensureTtwid()
+        let id = try await resolveId(url: url, cookie: cookie)
         let engine = await DouyinWebEngine()
-        let payloads: String
-        do {
-            payloads = try await engine.run(url: shareURL)
-        } catch {
-            payloads = "[]"
-        }
-        if let result = parsePayloads(payloads, id: id, link: url) {
-            return result
+        // 视频页与图文页都试（图文作品的分享页是 share/note）
+        for path in ["share/video", "share/note"] {
+            let shareURL = "https://www.iesdouyin.com/\(path)/\(id)/"
+            if let payloads = try? await engine.run(url: shareURL),
+               let result = parsePayloads(payloads, id: id, link: url) {
+                return result
+            }
         }
         if let domJSON = try? await engine.scrapeDOM(),
            let data = domJSON.data(using: .utf8),
@@ -128,7 +128,29 @@ enum DouyinService {
         throw GrabError.badResponse("抖音数据解析失败，请重试或换链接")
     }
 
-    static func resolveId(url: String) async throws -> String {
+    private static var cachedTtwid: String?
+
+    /// 注册访客身份拿 ttwid（进程内缓存）
+    static func ensureTtwid() async throws -> String? {
+        if let cachedTtwid { return cachedTtwid }
+        var request = URLRequest(url: URL(string: "https://ttwid.bytedance.com/ttwid/union/register/")!, timeoutInterval: 20)
+        request.httpMethod = "POST"
+        request.setValue(DouyinWebEngine.mobileUA, forHTTPHeaderField: "User-Agent")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        let payload = #"{"region":"cn","aid":1768,"needFid":false,"service":"www.ixigua.com","migrate_info":{"ticket":"","source":"node"},"cbUrlProtocol":"https","union":true}"#
+        request.httpBody = payload.data(using: .utf8)
+        let (_, response) = try await URLSession.shared.data(for: request)
+        let http = response as? HTTPURLResponse
+        let setCookies = http?.value(forHTTPHeaderField: "Set-Cookie") ?? ""
+        if let range = setCookies.range(of: "ttwid=[^;]+", options: .regularExpression) {
+            let cookie = String(setCookies[range])
+            cachedTtwid = cookie
+            return cookie
+        }
+        return nil
+    }
+
+    static func resolveId(url: String, cookie: String? = nil) async throws -> String {
         let patterns = [
             #"/(?:share/)?(?:video|note)/([0-9]{15,25})"#,
             #"/(?:videos|notes)/([0-9]{15,25})"#,
@@ -143,7 +165,10 @@ enum DouyinService {
         }
         var request = URLRequest(url: URL(string: url)!, timeoutInterval: 20)
         request.setValue(DouyinWebEngine.mobileUA, forHTTPHeaderField: "User-Agent")
-        let (_, response) = try await URLSession.shared.data(for: request)
+        request.setValue("text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", forHTTPHeaderField: "Accept")
+        request.setValue("zh-CN,zh;q=0.9", forHTTPHeaderField: "Accept-Language")
+        if let cookie { request.setValue(cookie, forHTTPHeaderField: "Cookie") }
+        let (data, response) = try await URLSession.shared.data(for: request)
         if let finalURL = response.url?.absoluteString {
             for p in patterns {
                 if let regex = try? NSRegularExpression(pattern: p),
@@ -151,6 +176,20 @@ enum DouyinService {
                    m.numberOfRanges > 1, let r = Range(m.range(at: 1), in: finalURL) {
                     return String(finalURL[r])
                 }
+            }
+            // 兜底：最终 URL 里任意 19 位作品号（路径/查询参数格式变化时）
+            if let regex = try? NSRegularExpression(pattern: #"[?&/]([0-9]{19})(?=[/?&#]|$)"#),
+               let m = regex.firstMatch(in: finalURL, options: [], range: NSRange(finalURL.startIndex..., in: finalURL)),
+               m.numberOfRanges > 1, let r = Range(m.range(at: 1), in: finalURL) {
+                return String(finalURL[r])
+            }
+        }
+        // 再兜底：页面 JS 里的作品 id
+        if let body = String(data: data, encoding: .utf8) {
+            if let regex = try? NSRegularExpression(pattern: #""aweme_id"\s*:\s*"([0-9]{15,25})""#),
+               let m = regex.firstMatch(in: body, options: [], range: NSRange(body.startIndex..., in: body)),
+               m.numberOfRanges > 1, let r = Range(m.range(at: 1), in: body) {
+                return String(body[r])
             }
         }
         throw GrabError.badResponse("无法从链接中解析抖音作品 ID")
