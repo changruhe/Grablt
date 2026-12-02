@@ -40,7 +40,7 @@ enum PhotoSaver {
             try await saveVideo(fileURL)
         case .image:
             guard let fileURL = item.localFileURL else { throw GrabError.badResponse("图片尚未下载") }
-            try await saveImage(fileURL)
+            try await saveImage(fileURL, hdr: item.hdr)
         case .livePhoto:
             guard let image = item.livePairImageURL,
                   let video = item.localFileURL else {
@@ -50,7 +50,7 @@ enum PhotoSaver {
             let isXhs = item.referer?.contains("xiaohongshu") == true
             let forceFrame = isXhs && !(item.imageURL?.contains("nd_dft") ?? false)
             let pair = try LivePhotoAssembler.assemble(imageURL: image, videoURL: video, forceVideoFrame: forceFrame)
-            try await saveLivePhoto(imageURL: pair.still, videoURL: pair.video)
+            try await saveLivePhoto(imageURL: pair.still, videoURL: pair.video, hdr: item.hdr)
         }
     }
 
@@ -61,20 +61,41 @@ enum PhotoSaver {
         }
     }
 
-    private static func saveImage(_ fileURL: URL) async throws {
-        let target = try normalizeImage(fileURL)
+    private static func saveImage(_ fileURL: URL, hdr: Bool = false) async throws {
+        let target: URL
+        if hdr {
+            // HDR 笔记：转 UltraHDR 增益图 JPEG（相册原生 HDR 显示）
+            let data = try Data(contentsOf: fileURL)
+            let ultra = try PseudoHdr.makeUltraHDR(jpegData: data)
+            let ultraURL = fileURL.deletingLastPathComponent()
+                .appendingPathComponent(UUID().uuidString).appendingPathExtension("jpg")
+            try ultra.write(to: ultraURL)
+            target = ultraURL
+        } else {
+            target = try normalizeImage(fileURL)
+        }
         try await PHPhotoLibrary.shared().performChanges {
             let request = PHAssetCreationRequest.forAsset()
             request.addResource(with: .photo, fileURL: target, options: nil)
         }
     }
 
-    private static func saveLivePhoto(imageURL: URL, videoURL: URL) async throws {
+    private static func saveLivePhoto(imageURL: URL, videoURL: URL, hdr: Bool = false) async throws {
+        var still = imageURL
+        if hdr {
+            // 静图转 UltraHDR（增益图），与实况视频配对保存
+            let data = try Data(contentsOf: imageURL)
+            let ultra = try PseudoHdr.makeUltraHDR(jpegData: data)
+            let ultraURL = imageURL.deletingLastPathComponent()
+                .appendingPathComponent(UUID().uuidString).appendingPathExtension("jpg")
+            try ultra.write(to: ultraURL)
+            still = ultraURL
+        }
         try await PHPhotoLibrary.shared().performChanges {
             let request = PHAssetCreationRequest.forAsset()
             let photoOptions = PHAssetResourceCreationOptions()
             photoOptions.shouldMoveFile = false
-            request.addResource(with: .photo, fileURL: imageURL, options: photoOptions)
+            request.addResource(with: .photo, fileURL: still, options: photoOptions)
             let videoOptions = PHAssetResourceCreationOptions()
             videoOptions.shouldMoveFile = false
             request.addResource(with: .pairedVideo, fileURL: videoURL, options: videoOptions)

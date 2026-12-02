@@ -128,6 +128,13 @@ enum XhsService {
             ?? ((note["imageList"] as? [[String: Any]] ?? []).first).flatMap { pickImageURL($0) }
         var items: [MediaItem] = []
         let type = note["type"] as? String ?? ""
+        // HDR 判定：fileId/URL 含 uhdr 路径，或桌面版样式后缀含 wgth（增益图真 HDR 图文）
+        let isHdrNote = ((note["imageList"] as? [[String: Any]]) ?? []).contains { img in
+            let blob = ((img["fileId"] as? String) ?? "") + "\n" +
+                ((img["infoList"] as? [[String: Any]]) ?? []).map { ($0["url"] as? String) ?? "" }
+                    .joined(separator: "\n") + "\n" + ((img["url"] as? String) ?? "")
+            return blob.contains("uhdr") || blob.contains("wgth")
+        }
 
         if type == "video", let video = note["video"] as? [String: Any] {
             let media = (video["media"] as? [String: Any]) ?? (video["mediaV2"] as? [String: Any]) ?? video
@@ -155,12 +162,13 @@ enum XhsService {
                 }).first {
                     let coverImg = (video["image"] as? [String: Any])
                     items.append(MediaItem(
-                        kind: .video,
+                         kind: .video,
                         previewURL: pickImageURL(coverImg) ?? cover,
                         videoURLs: [best.url] + best.backups,
                         width: best.w,
                         height: best.h,
-                        referer: "https://www.xiaohongshu.com/"
+                        referer: "https://www.xiaohongshu.com/",
+                        hdr: isHdrNote
                     ))
                 }
             }
@@ -192,7 +200,8 @@ enum XhsService {
                     videoURLs: streamVideoURLs,
                     width: img["width"] as? Int,
                     height: img["height"] as? Int,
-                    referer: "https://www.xiaohongshu.com/"
+                    referer: "https://www.xiaohongshu.com/",
+                    hdr: isHdrNote
                 )
                 items.append(item)
             }

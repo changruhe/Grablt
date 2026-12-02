@@ -43,6 +43,7 @@ struct MediaItem: Identifiable {
     var width: Int?
     var height: Int?
     var referer: String?
+    var hdr = false
 
     enum State: Equatable {
         case waiting
