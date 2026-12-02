@@ -19,7 +19,7 @@ enum PseudoHdr {
         return t * t * (3.0 - 2.0 * t)
     }
 
-    /// SDR JPEG 数据 → UltraHDR JPEG 数据
+    /// SDR JPEG 数据 → UltraHDR JPEG 数据（主图字节原样保留，含 EXIF/ContentIdentifier）
     static func makeUltraHDR(jpegData: Data) throws -> Data {
         guard let imgSrc = CGImageSourceCreateWithData(jpegData as CFData, nil),
               let cg = CGImageSourceCreateImageAtIndex(imgSrc, 0, nil) else {
@@ -34,11 +34,12 @@ enum PseudoHdr {
                             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
         ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
 
-        // 增益图计算（1/2 分辨率）
+        // 增益图计算（1/2 分辨率）：rec = log2((L*gain+off)/(L+off))，归一化到 [0,1]
         let gw = w / 2
         let gh = h / 2
-        var gm = [Double](repeating: 0, count: gw * gh)
+        var gmPix = [UInt8](repeating: 0, count: gw * gh)
         var maxRec = 0.05
+        var luma = [Double](repeating: 0, count: gw * gh)
         for gy in 0..<gh {
             for gx in 0..<gw {
                 let x = min(gx * 2, w - 1)
@@ -51,58 +52,87 @@ enum PseudoHdr {
                 let g = 1.0 + strength * pow(smoothstep(0.20, 1.0, l), 1.3)
                 let rec = log((l * g + offset) / (l + offset)) / log(2)
                 if rec > maxRec { maxRec = rec }
-                gm[gy * gw + gx] = (rec / maxRec * 255 + 0.5).rounded()
+                luma[gy * gw + gx] = rec
             }
         }
+        for i in 0..<(gw * gh) {
+            gmPix[i] = UInt8(min(max(luma[i] / maxRec * 255 + 0.5, 0), 255))
+        }
 
-        // 增益图 JPEG（灰度）
-        var gctx = CGContext(data: &gm, width: gw, height: gh, bitsPerComponent: 8,
-                             bytesPerRow: gw, space: CGColorSpaceCreateDeviceGray(),
-                             bitmapInfo: CGImageAlphaInfo.none.rawValue)!
-        let gCG = gctx.makeImage()!
+        // 灰度增益图 JPEG
+        let gmData = Data(gmPix)
+        let gmCG = CGImage(width: gw, height: gh, bitsPerComponent: 8, bitsPerPixel: 8,
+                           bytesPerRow: gw, space: CGColorSpaceCreateDeviceGray(),
+                           bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.none.rawValue),
+                           provider: CGDataProvider(data: gmData as CFData)!, decode: nil,
+                           shouldInterpolate: false, intent: .defaultIntent)!
         let gbuf = NSMutableData()
         guard let gdst = CGImageDestinationCreateWithData(gbuf, UTType.jpeg.identifier as CFString, 1, nil) else {
             throw GrabError.badResponse("HDR 增益图编码失败")
         }
-        CGImageDestinationAddImage(gdst, gCG, [kCGImageDestinationLossyCompressionQuality: 0.88] as CFDictionary)
+        CGImageDestinationAddImage(gdst, gmCG, [kCGImageDestinationLossyCompressionQuality: 0.88] as CFDictionary)
         guard CGImageDestinationFinalize(gdst) else { throw GrabError.badResponse("HDR 增益图写入失败") }
-        let gainmap = gbuf as Data
+        let gmJpeg = gbuf as Data
 
-        // 主图 JPEG
-        let pbuf = NSMutableData()
-        guard let pdst = CGImageDestinationCreateWithData(pbuf, UTType.jpeg.identifier as CFString, 1, nil) else {
-            throw GrabError.badResponse("HDR 主图编码失败")
-        }
-        CGImageDestinationAddImage(pdst, cg, [kCGImageDestinationLossyCompressionQuality: 0.95] as CFDictionary)
-        guard CGImageDestinationFinalize(pdst) else { throw GrabError.badResponse("HDR 主图写入失败") }
-        let primary = pbuf as Data
-
-        return assemble(primary: primary, gainmap: gainmap, maxRec: maxRec)
+        let gainmap = assembleGainmap(gmJpeg: gmJpeg, maxRec: maxRec)
+        return assemble(primary: jpegData, gainmap: gainmap, maxRec: maxRec)
     }
 
-    private static func u16(_ b: inout [UInt8], _ o: Int, _ v: Int) {
-        b[o] = UInt8((v >> 8) & 0xFF); b[o + 1] = UInt8(v & 0xFF)
+    private static func app1(_ payload: [UInt8]) -> [UInt8] {
+        let ns = Array("http://ns.adobe.com/xap/1.0/\u{0000}".utf8)
+        let len = 2 + ns.count + payload.count
+        return [0xFF, 0xE1, UInt8((len >> 8) & 0xFF), UInt8(len & 0xFF)] + ns + payload
     }
 
-    private static func u32(_ b: inout [UInt8], _ o: Int, Int32 v: Int32) {
-        b[o] = UInt8((Int32(v) >> 24) & 0xFF); b[o + 1] = UInt8((Int32(v) >> 16) & 0xFF)
-        b[o + 2] = UInt8((Int32(v) >> 8) & 0xFF); b[o + 3] = UInt8(Int32(v) & 0xFF)
+    private static func app2(_ payload: [UInt8]) -> [UInt8] {
+        let len = 2 + payload.count
+        return [0xFF, 0xE2, UInt8((len >> 8) & 0xFF), UInt8(len & 0xFF)] + payload
     }
 
-    private static func u32(_ b: inout [UInt8], _ o: Int, _ v: Int) {
-        b[o] = UInt8((v >> 24) & 0xFF); b[o + 1] = UInt8((v >> 16) & 0xFF)
-        b[o + 2] = UInt8((v >> 8) & 0xFF); b[o + 3] = UInt8(v & 0xFF)
+    /// 增益图元数据装配：SOI + XMP(参数) + ISO(二进制包) + 去掉 SOI 的灰度 JPEG
+    static func assembleGainmap(gmJpeg: Data, maxRec: Double) -> Data {
+        let m = String(format: "%.6f", maxRec)
+        let xmp = (
+            "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\" x:xmptk=\"Adobe XMP Core 5.1.2\">" +
+            "<rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">" +
+            "<rdf:Description rdf:about=\"\" xmlns:hdrgm=\"http://ns.adobe.com/hdr-gain-map/1.0\" " +
+            "hdrgm:Version=\"1.0\" hdrgm:GainMapMin=\"0\" hdrgm:GainMapMax=\"\(m)\" hdrgm:Gamma=\"1\" " +
+            "hdrgm:OffsetSDR=\"0.015625\" hdrgm:OffsetHDR=\"0.015625\" " +
+            "hdrgm:HDRCapacityMin=\"0\" hdrgm:HDRCapacityMax=\"\(m)\" " +
+            "hdrgm:BaseRenditionIsHDR=\"False\"/>" +
+            "</rdf:RDF></x:xmpmeta>"
+        ).utf8
+        var iso = Array("urn:iso:std:iso:ts:21496:-1\u{0000}".utf8)
+        iso += isoPacket(maxRec: maxRec)
+        var out: [UInt8] = [0xFF, 0xD8]
+        out += app1(Array(xmp))
+        out += app2(iso)
+        out += [UInt8](gmJpeg)[2...]
+        return Data(out)
     }
 
-    /// 组装：主图 JPEG（SOI..EOI）+ 增益图 JPEG，按 libultrahdr JpegR 布局插入元数据段
+    /// ISO 21496-1 二进制元数据包（单通道，与 python 样片一致）
+    private static func isoPacket(maxRec: Double) -> [UInt8] {
+        func frac(_ v: Double) -> (Int, Int) { (Int((v * 1_000_000).rounded()), 1_000_000) }
+        var out: [UInt8] = [0, 0, 0, 0]   // min_version, writer_version
+        out.append(0)                     // flags
+        func u32(_ v: Int) { out += [UInt8((v >> 24) & 0xFF), UInt8((v >> 16) & 0xFF), UInt8((v >> 8) & 0xFF), UInt8(v & 0xFF)] }
+        u32(0); u32(1)                                    // baseHdrHeadroom 0
+        let (na, da) = frac(maxRec); u32(na); u32(da)    // alternateHdrHeadroom
+        u32(0); u32(1)                                    // gainMapMin 0
+        let (nx, dx) = frac(maxRec); u32(nx); u32(dx)     // gainMapMax
+        u32(1); u32(1)                                    // gamma 1
+        u32(1); u32(64)                                   // baseOffset 1/64
+        u32(1); u32(64)                                   // alternateOffset 1/64
+        return out
+    }
+
+    /// 组装（与 python v2 样片逐字节一致）：head = SOI+APP0+XMP+ISO+mid；MPF 紧贴 SOS；增益图追加
     static func assemble(primary: Data, gainmap: Data, maxRec: Double) -> Data {
-        let maxRecTxt = String(format: "%.6f", maxRec)
-        // 段拆分：SOI 后先取 APP0 JFIF，其余到 SOS 前为中段，SOS..EOI 为尾部
         let b = [UInt8](primary)
         var insertAt = 2
         if b.count > 6, b[2] == 0xFF, b[3] == 0xE0 {
-            let app0Len = (Int(b[4]) << 8) | Int(b[5])
-            insertAt = 4 + app0Len
+            insertAt = 4 + ((Int(b[4]) << 8) | Int(b[5]))
         }
         var sos = -1
         var scan = insertAt
@@ -111,63 +141,80 @@ enum PseudoHdr {
             let marker = b[scan + 1]
             if marker == 0xD9 || marker == 0xDA { sos = scan; break }
             if marker == 0x01 || (0xD0...0xD7).contains(marker) { scan += 2; continue }
-            let len = (Int(b[scan + 2]) << 8) | Int(b[scan + 3])
-            scan += 2 + len
+            scan += 2 + ((Int(b[scan + 2]) << 8) | Int(b[scan + 3]))
         }
         guard sos > 0 else { return primary }
+        let app0 = Array(b[2..<insertAt])
+        let mid = Array(b[insertAt..<sos])
+        let tail = Array(b[sos...])
 
-        let params =
-            "hdrgm:Version=\"1.0\" " +
-            "hdrgm:GainMapMin=\"0\" " +
-            "hdrgm:GainMapMax=\"\(maxRecTxt)\" " +
-            "hdrgm:Gamma=\"1\" " +
-            "hdrgm:OffsetSDR=\"0.015625\" " +
-            "hdrgm:OffsetHDR=\"0.015625\" " +
-            "hdrgm:HDRCapacityMin=\"0\" " +
-            "hdrgm:HDRCapacityMax=\"\(maxRecTxt)\" " +
-            "hdrgm:BaseRenditionIsHDR=\"False\" "
-        let xmp =
+        // 主图 XMP：仅 Version + Container（参数在增益图自己的 XMP 里）
+        let xmp = (
             "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\" x:xmptk=\"Adobe XMP Core 5.1.2\">" +
             "<rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">" +
-            "<rdf:Description rdf:about=\"\" " + params + ">" +
+            "<rdf:Description xmlns:Container=\"http://ns.google.com/photos/1.0/container/\" " +
+            "xmlns:Item=\"http://ns.google.com/photos/1.0/container/item/\" " +
+            "xmlns:hdrgm=\"http://ns.adobe.com/hdr-gain-map/1.0\" hdrgm:Version=\"1.0\">" +
             "<Container:Directory><rdf:Seq>" +
-            "<rdf:li rdf:parseType=\"Resource\"><Container:Item Item:Mime=\"image/jpeg\" Item:Semantic=\"Primary\" Item:Length=\"0\" Item:Padding=\"0\"/></rdf:li>" +
-            "<rdf:li rdf:parseType=\"Resource\"><Container:Item Item:Mime=\"image/jpeg\" Item:Semantic=\"GainMap\" Item:Length=\"\(gainmap.count)\"/></rdf:li>" +
+            "<rdf:li rdf:parseType=\"Resource\"><Container:Item Item:Semantic=\"Primary\" Item:Mime=\"image/jpeg\"/></rdf:li>" +
+            "<rdf:li rdf:parseType=\"Resource\"><Container:Item Item:Semantic=\"GainMap\" Item:Mime=\"image/jpeg\" Item:Length=\"\(gainmap.count)\"/></rdf:li>" +
             "</rdf:Seq></Container:Directory></rdf:Description></rdf:RDF></x:xmpmeta>"
-        var xmpSeg: [UInt8] = [0xFF, 0xE1]
-        let ns = Array("http://ns.adobe.com/xap/1.0/\u{0000}".utf8)
-        let len = 2 + ns.count + xmp.utf8.count
-        xmpSeg += [UInt8((len >> 8) & 0xFF), UInt8(len & 0xFF)] + ns + Array(xmp.utf8)
-        let isoSeg: [UInt8] = [0xFF, 0xE2] + {
-            var p = Array("urn:iso:std:iso:ts:21496:-1".utf8) + [0, 0, 0, 0]
-            return [UInt8((p.count + 2) >> 8), UInt8((p.count + 2) & 0xFF)] + p
-        }()
-        let mpf = mpfSegment(primaryPartLen: b.count + xmpSeg.count + isoSeg.count + 74, gainmapSize: gainmap.count)
+        ).utf8
+        let xmpSeg = app1(Array(xmp))
+        let isoSeg = app2(Array("urn:iso:std:iso:ts:21496:-1\u{0000}\u{0000}\u{0000}\u{0000}\u{0000}".utf8))
 
-        var out: [UInt8] = []
-        out += Array(b[0..<insertAt])          // SOI + APP0
-        out += xmpSeg
-        out += isoSeg
-        out += mpf
-        out += Array(b[insertAt...])           // DQT/SOF/DHT + SOS..EOI
-        out += [UInt8](gainmap)
-        return Data(out)
+        var head: [UInt8] = [0xFF, 0xD8] + app0 + xmpSeg + isoSeg + mid
+        let mpfPos = head.count + 8
+        let mpfLen = 90
+        let primarySize = head.count + mpfLen + tail.count
+        let mpf = mpfSegment(primaryPartLen: primarySize, gainmapSize: gainmap.count, gainmapOffset: primarySize - mpfPos)
+        head += mpf
+        head += tail
+        head += [UInt8](gainmap)
+        _ = maxRec
+        return Data(head)
     }
 
-    private static func mpfSegment(primaryPartLen: Int, gainmapSize: Int) -> [UInt8] {
-        var t: [UInt8] = Array("MM\u{0000}*".utf8)
-        t += [0, 0, 0, 8]                      // first IFD at +8
-        t += [0, 3]                            // 3 tags
-        t += [0xB0, 0x00, 0, 7, 0, 0, 0, 4] + Array("0100".utf8)   // version 0100
-        t += [0xB0, 0x01, 0, 4, 0, 0, 0, 1]    // numberOfImages = 1
-        t += [0xB0, 0x02, 0, 7, 0, 0, 0, 32, 0, 0, 0, 50]  // MPEntry @50
-        t += [0, 0, 0, 0]                      // next IFD
-        // MPEntry @50: attrs=0x030000, size, offset=0, dep=0
-        t += [0x03, 0, 0, 0]
-        let size = primaryPartLen
-        t += [UInt8((size >> 24) & 0xFF), UInt8((size >> 16) & 0xFF), UInt8((size >> 8) & 0xFF), UInt8(size & 0xFF)]
-        t += [0, 0, 0, 0]
-        t += [0, 0, 0, 0]
-        return [UInt8]("MPF\u{0000}".utf8) + t
+    private static func u16(_ b: inout [UInt8], _ o: Int, _ v: Int) {
+        b[o] = UInt8((v >> 8) & 0xFF); b[o + 1] = UInt8(v & 0xFF)
+    }
+
+    private static func u32(_ b: inout [UInt8], _ o: Int, _ v: Int) {
+        b[o] = UInt8((v >> 24) & 0xFF); b[o + 1] = UInt8((v >> 16) & 0xFF)
+        b[o + 2] = UInt8((v >> 8) & 0xFF); b[o + 3] = UInt8(v & 0xFF)
+    }
+
+    private static func mpfSegment(primaryPartLen: Int, gainmapSize: Int, gainmapOffset: Int) -> [UInt8] {
+        // TIFF 大端：sig(4) endian(4) IFD@8(count2 + 3×tag12 + next4) + MPEntry@50(32)
+        var t = [UInt8](repeating: 0, count: 82)
+        t[0] = UInt8(ascii: "M"); t[1] = UInt8(ascii: "M")
+        t[2] = 0; t[3] = 42
+        u32(&t, 4, 8)
+        u16(&t, 8, 3)
+        // B000 version "0100" 内联
+        u16(&t, 10, 0xB000); u16(&t, 12, 7); u32(&t, 14, 4)
+        t[18] = UInt8(ascii: "0"); t[19] = UInt8(ascii: "1")
+        t[20] = UInt8(ascii: "0"); t[21] = UInt8(ascii: "0")
+        // B001 numberOfImages = 2
+        u16(&t, 22, 0xB001); u16(&t, 24, 4); u32(&t, 26, 1); u32(&t, 30, 2)
+        // B002 MPEntry @50（UNDEFINED 32 字节）
+        u16(&t, 34, 0xB002); u16(&t, 36, 7); u32(&t, 38, 32); u32(&t, 42, 50)
+        u32(&t, 46, 0)             // next IFD
+        // MPEntry @50：primary(attrs=JPEG+Primary, size, offset=0) + gainmap(attrs=0, size, offset=66)
+        u32(&t, 50, 0x03000000)
+        u32(&t, 54, primaryPartLen)
+        u32(&t, 58, 0)
+        u16(&t, 62, 0); u16(&t, 64, 0)
+        u32(&t, 66, 0)
+        u32(&t, 70, gainmapSize)
+        u32(&t, 74, gainmapOffset)
+        u16(&t, 78, 0); u16(&t, 80, 0)
+        // MPEntry 数据在 TIFF 偏移 50，紧贴 MPF 头之后 → 增益图相对 TIFF 头偏移 = 66
+        var seg: [UInt8] = [0xFF, 0xE2]
+        let len = 2 + 4 + t.count
+        seg += [UInt8((len >> 8) & 0xFF), UInt8(len & 0xFF)]
+        seg += [UInt8]("MPF\u{0000}".utf8)
+        seg += t
+        return seg
     }
 }
