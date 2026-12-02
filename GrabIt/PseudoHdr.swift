@@ -25,6 +25,21 @@ enum PseudoHdr {
               let cg = CGImageSourceCreateImageAtIndex(imgSrc, 0, nil) else {
             throw GrabError.badResponse("HDR 图片解码失败")
         }
+        // 源图可能是 WEBP（wgth 样式）等非 JPEG 格式：主图必须是真正的 JPEG，否则相册只能
+        // 渲染内嵌缩略图（巨糊）甚至拒收（3302）。先全分辨率重编码为 JPEG。
+        let b0 = [UInt8](jpegData.prefix(2))
+        let primarySource: Data
+        if b0 == [0xFF, 0xD8] {
+            primarySource = jpegData
+        } else {
+            let pbuf = NSMutableData()
+            guard let pdst = CGImageDestinationCreateWithData(pbuf, UTType.jpeg.identifier as CFString, 1, nil) else {
+                throw GrabError.badResponse("HDR 主图转码失败")
+            }
+            CGImageDestinationAddImage(pdst, cg, [kCGImageDestinationLossyCompressionQuality: 0.95] as CFDictionary)
+            guard CGImageDestinationFinalize(pdst) else { throw GrabError.badResponse("HDR 主图转码失败") }
+            primarySource = pbuf as Data
+        }
         let w = cg.width
         let h = cg.height
         var rgba = [UInt8](repeating: 0, count: w * h * 4)
@@ -75,7 +90,7 @@ enum PseudoHdr {
         let gmJpeg = gbuf as Data
 
         let gainmap = assembleGainmap(gmJpeg: gmJpeg, maxRec: maxRec)
-        return assemble(primary: jpegData, gainmap: gainmap, maxRec: maxRec)
+        return assemble(primary: primarySource, gainmap: gainmap, maxRec: maxRec)
     }
 
     private static func app1(_ payload: [UInt8]) -> [UInt8] {
