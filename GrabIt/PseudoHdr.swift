@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 /// 伪 HDR：SDR JPEG → ISO 21496-1 / UltraHDR 增益图 JPEG（iOS 18+ / 安卓 14+ 相册原生 HDR 显示）。
 /// 结构按 google/libultrahdr JpegR 布局逐字节对齐。仅用于明确为 HDR 的笔记。
 enum PseudoHdr {
-    static let strength = 4.0
+    static let strength = 3.8
     private static let offset = 1.0 / 64.0
 
     private static func srgbToLinear(_ c: Double) -> Double {
@@ -110,7 +110,7 @@ enum PseudoHdr {
         let xmp = (
             "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\" x:xmptk=\"Adobe XMP Core 5.1.2\">" +
             "<rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">" +
-            "<rdf:Description rdf:about=\"\" xmlns:hdrgm=\"http://ns.adobe.com/hdr-gain-map/1.0\" " +
+            "<rdf:Description rdf:about=\"\" xmlns:hdrgm=\"http://ns.adobe.com/hdr-gain-map/1.0/\" " +
             "hdrgm:Version=\"1.0\" hdrgm:GainMapMin=\"0\" hdrgm:GainMapMax=\"\(m)\" hdrgm:Gamma=\"1\" " +
             "hdrgm:OffsetSDR=\"0.015625\" hdrgm:OffsetHDR=\"0.015625\" " +
             "hdrgm:HDRCapacityMin=\"0\" hdrgm:HDRCapacityMax=\"\(m)\" " +
@@ -169,7 +169,7 @@ enum PseudoHdr {
             "<rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">" +
             "<rdf:Description xmlns:Container=\"http://ns.google.com/photos/1.0/container/\" " +
             "xmlns:Item=\"http://ns.google.com/photos/1.0/container/item/\" " +
-            "xmlns:hdrgm=\"http://ns.adobe.com/hdr-gain-map/1.0\" hdrgm:Version=\"1.0\">" +
+            "xmlns:hdrgm=\"http://ns.adobe.com/hdr-gain-map/1.0/\" hdrgm:Version=\"1.0\">" +
             "<Container:Directory><rdf:Seq>" +
             "<rdf:li rdf:parseType=\"Resource\"><Container:Item Item:Semantic=\"Primary\" Item:Mime=\"image/jpeg\"/></rdf:li>" +
             "<rdf:li rdf:parseType=\"Resource\"><Container:Item Item:Semantic=\"GainMap\" Item:Mime=\"image/jpeg\" Item:Length=\"\(gainmap.count)\"/></rdf:li>" +
