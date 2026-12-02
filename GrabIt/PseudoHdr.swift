@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 /// 伪 HDR：SDR JPEG → ISO 21496-1 / UltraHDR 增益图 JPEG（iOS 18+ / 安卓 14+ 相册原生 HDR 显示）。
 /// 结构按 google/libultrahdr JpegR 布局逐字节对齐。仅用于明确为 HDR 的笔记。
 enum PseudoHdr {
-    static let strength = 2.5
+    static let strength = 4.0
     private static let offset = 1.0 / 64.0
 
     private static func srgbToLinear(_ c: Double) -> Double {
