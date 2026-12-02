@@ -118,6 +118,19 @@ enum XhsService {
         return current
     }
 
+    /** 实况视频流带 hdrType>0 即为 HDR 实况 */
+    private static func hasHdrStream(_ img: [String: Any]) -> Bool {
+        guard let stream = img["stream"] as? [String: Any] else { return false }
+        for (_, value) in stream {
+            guard let arr = value as? [[String: Any]] else { continue }
+            for v in arr {
+                if let t = v["hdrType"] as? Int, t > 0 { return true }
+                if let t = v["hdr_type"] as? Int, t > 0 { return true }
+            }
+        }
+        return false
+    }
+
     static func buildResult(note: [String: Any], link: String) -> ExtractionResult {
         let title = (note["title"] as? String).flatMap { $0.isEmpty ? nil : $0 }
             ?? ((note["desc"] as? String) ?? "").prefix(30).description
@@ -128,12 +141,13 @@ enum XhsService {
             ?? ((note["imageList"] as? [[String: Any]] ?? []).first).flatMap { pickImageURL($0) }
         var items: [MediaItem] = []
         let type = note["type"] as? String ?? ""
-        // HDR 判定：fileId/URL 含 uhdr 路径，或桌面版样式后缀含 wgth（增益图真 HDR 图文）
+        // HDR 判定：fileId/URL 含 uhdr 路径（UltraHDR 上传）、视频流 hdrType>0（HDR 实况）、
+        // 或样式后缀含 wgth（旧版增益图样式）。普通 SDR 图文网页渠道无任何 HDR 标识，不做转换。
         let isHdrNote = ((note["imageList"] as? [[String: Any]]) ?? []).contains { img in
             let blob = ((img["fileId"] as? String) ?? "") + "\n" +
                 ((img["infoList"] as? [[String: Any]]) ?? []).map { ($0["url"] as? String) ?? "" }
                     .joined(separator: "\n") + "\n" + ((img["url"] as? String) ?? "")
-            return blob.contains("uhdr") || blob.contains("wgth")
+            return blob.contains("uhdr") || blob.contains("wgth") || hasHdrStream(img)
         }
 
         if type == "video", let video = note["video"] as? [String: Any] {
