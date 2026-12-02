@@ -15,6 +15,7 @@
 		594389FED5A9FE6E50428836 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9F6AE198533147F6F1DAB04D /* Assets.xcassets */; };
 		600DF58455796E76985E54C9 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31A07C0E336047FE48C396E1 /* Models.swift */; };
 		66096896C5A356B1343EC9EA /* DownloadManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = E790BFA41CC2AF39D57D96AF /* DownloadManager.swift */; };
+		8A861A79F52CE924968B6478 /* PseudoHdr.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AB5A4E74A2D84C54A180BAF /* PseudoHdr.swift */; };
 		9448A08B67B3260EBC3D1BA7 /* PhotoSaver.swift in Sources */ = {isa = PBXBuildFile; fileRef = B98CF5929634084B33BEC65D /* PhotoSaver.swift */; };
 		B19A58FA92B38BE76E955887 /* XhsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDFE09D4DB352FB86E47F4E0 /* XhsService.swift */; };
 		BAB04664CD51B5C011F7D1DA /* LivePhotoAssembler.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5EAD74D5EE910D95F5BCF2B /* LivePhotoAssembler.swift */; };
@@ -31,6 +32,7 @@
 		31A07C0E336047FE48C396E1 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		37270FA1A30AB95BEE85A95D /* LinkParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkParser.swift; sourceTree = "<group>"; };
 		37C4C6B9E9903D59C21C5B30 /* GrabItApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrabItApp.swift; sourceTree = "<group>"; };
+		3AB5A4E74A2D84C54A180BAF /* PseudoHdr.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PseudoHdr.swift; sourceTree = "<group>"; };
 		42DD11CA21724AD02501EFD2 /* WeiboService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeiboService.swift; sourceTree = "<group>"; };
 		583F2F6AFC07467E52BDBBF2 /* DouyinService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DouyinService.swift; sourceTree = "<group>"; };
 		7BBFC78166DAD46FBD58E446 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -78,6 +80,7 @@
 				18802B6C7E8CB60BBD629AFF /* LoginStore.swift */,
 				31A07C0E336047FE48C396E1 /* Models.swift */,
 				B98CF5929634084B33BEC65D /* PhotoSaver.swift */,
+				3AB5A4E74A2D84C54A180BAF /* PseudoHdr.swift */,
 				42DD11CA21724AD02501EFD2 /* WeiboService.swift */,
 				BDFE09D4DB352FB86E47F4E0 /* XhsService.swift */,
 			);
@@ -166,6 +169,7 @@
 				F50355446FC0315BA80D25EF /* LoginStore.swift in Sources */,
 				600DF58455796E76985E54C9 /* Models.swift in Sources */,
 				9448A08B67B3260EBC3D1BA7 /* PhotoSaver.swift in Sources */,
+				8A861A79F52CE924968B6478 /* PseudoHdr.swift in Sources */,
 				F5EFD1FB6F3E0CB8135DF46A /* WeiboService.swift in Sources */,
 				B19A58FA92B38BE76E955887 /* XhsService.swift in Sources */,
 			);
@@ -226,7 +230,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 11;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -239,7 +243,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.1.2;
+				MARKETING_VERSION = 1.1.3;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -303,7 +307,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 11;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -322,7 +326,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.1.2;
+				MARKETING_VERSION = 1.1.3;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;

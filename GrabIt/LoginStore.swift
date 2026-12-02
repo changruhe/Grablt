@@ -114,6 +114,10 @@ enum Changelog {
     }
 
     static let entries: [Entry] = [
+        Entry(version: "1.1.3", notes: [
+            "修复 HDR 笔记下载后相册不显示 HDR 效果",
+            "HDR 强度调整为适中（3.5）",
+        ]),
         Entry(version: "1.1.2", notes: [
             "小红书实况照片兼容 OPPO 相册识别",
             "修复抖音图文链接无法解析作品 ID",
