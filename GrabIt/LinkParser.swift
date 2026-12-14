@@ -3,7 +3,7 @@ import Foundation
 enum LinkParser {
     private static let patterns: [(Platform, NSRegularExpression)] = {
         let defs: [(Platform, String)] = [
-            (.xiaohongshu, #"https?://[^\s"'<>]*xhslink\.cn/[^\s"'<>]+"#),
+            (.xiaohongshu, #"https?://[^\s"'<>]*xhslink\.(?:cn|com)/[^\s"'<>]+"#),
             (.xiaohongshu, #"https?://[^\s"'<>]*xiaohongshu\.com/[^\s"'<>]+"#),
             (.douyin, #"https?://[^\s"'<>]*v\.douyin\.com/[^\s"'<>]+"#),
             (.douyin, #"https?://[^\s"'<>]*iesdouyin\.com/[^\s"'<>]+"#),
