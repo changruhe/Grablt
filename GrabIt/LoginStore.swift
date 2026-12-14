@@ -75,6 +75,9 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("设置")
+            .onAppear {
+                if ProcessInfo.processInfo.environment["GRABIT_OPEN_LOGIN"] != nil { showLogin = true }
+            }
             .sheet(isPresented: $showLogin) {
                 LoginSheet()
             }

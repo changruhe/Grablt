@@ -2,7 +2,7 @@ import SwiftUI
 
 @main
 struct GrabItApp: App {
-    @State private var selectedTab = "取片"
+    @State private var selectedTab = ProcessInfo.processInfo.environment["GRABIT_OPEN_LOGIN"] != nil ? "设置" : "取片"
 
     var body: some Scene {
         WindowGroup {
