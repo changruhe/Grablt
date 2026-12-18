@@ -79,7 +79,11 @@ enum XhsService {
         guard let end = rest.range(of: "</script>") else { return nil }
         var raw = String(rest[..<end.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
         if raw.hasSuffix(";") { raw.removeLast() }
-        for attempt in [raw, raw.replacingOccurrences(of: "undefined", with: "null")] {
+        // 桌面页可能内嵌 JS 表达式 new Set([])（noteFeedback.pendingNoteIds），JSON 解析会直接失败，
+        // 失败即回退移动版拿到带水印图，必须先归一化为数组
+        let noUndefined = raw.replacingOccurrences(of: "undefined", with: "null")
+        let noSet = noUndefined.replacingOccurrences(of: #"new Set\((\[[^\]]*\])\)"#, with: "$1", options: .regularExpression)
+        for attempt in [raw, noUndefined, noSet] {
             if let data = attempt.data(using: .utf8),
                let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
                 return obj
@@ -141,13 +145,13 @@ enum XhsService {
             ?? ((note["imageList"] as? [[String: Any]] ?? []).first).flatMap { pickImageURL($0) }
         var items: [MediaItem] = []
         let type = note["type"] as? String ?? ""
-        // HDR 判定：fileId/URL 含 uhdr 路径（UltraHDR 上传）、视频流 hdrType>0（HDR 实况）、
-        // 或样式后缀含 wgth（旧版增益图样式）。普通 SDR 图文网页渠道无任何 HDR 标识，不做转换。
+        // HDR 判定：fileId/URL 含 uhdr 路径（UltraHDR 上传）、视频流 hdrType>0（HDR 实况）。
+        // 普通 SDR 图文网页渠道无任何 HDR 标识，不做转换。wgth 样式后缀不是 HDR 标识（普通截图笔记也有），勿用。
         let isHdrNote = ((note["imageList"] as? [[String: Any]]) ?? []).contains { img in
             let blob = ((img["fileId"] as? String) ?? "") + "\n" +
                 ((img["infoList"] as? [[String: Any]]) ?? []).map { ($0["url"] as? String) ?? "" }
                     .joined(separator: "\n") + "\n" + ((img["url"] as? String) ?? "")
-            return blob.contains("uhdr") || blob.contains("wgth") || hasHdrStream(img)
+            return blob.contains("uhdr") || hasHdrStream(img)
         }
 
         if type == "video", let video = note["video"] as? [String: Any] {
